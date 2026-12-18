@@ -1,0 +1,15 @@
+Arte do Lume. Os arquivos vieram do Fantasy MX; baixe mais coisas e coloque na pasta certa.
+
+texturas/<regiao>   imagens de chao e pedra de cada regiao (caverna, floresta, vila, pantano, neve, vulcao, praia, deserto)
+                    Bom lugar para baixar de graca: polyhaven.com (licenca CC0, nao precisa dar credito)
+modelos/natureza    arvores, plantas, troncos, cogumelos, cristais (.glb)
+modelos/peixes      peixes e bichos da agua
+personagens/npcs    moradores das vilas e personagens de missao
+personagens/inimigos  criaturas da escuridao (pasta vazia: baixe aqui)
+personagens/chefoes   chefoes do folclore: Boitata, Curupira, Iara, Mula-sem-cabeca (pasta vazia: baixe aqui)
+personagens/animacoes animacoes .fbx (ex.: Mixamo): andar, correr, falar, atacar, morrer
+musica              trilhas e efeitos de som (pasta vazia: baixe aqui)
+
+Modelos do Sketchfab com licenca CC BY: escreva o credito no creditos.txt da pasta
+(nome do modelo, autor, licenca). O jogo mostra esses creditos.
+Prefira .glb. Arquivos acima de 25 MB deixam o jogo lento no celular.
