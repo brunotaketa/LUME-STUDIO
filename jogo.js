@@ -99,7 +99,7 @@ function buildCave(q) {
   const ceilY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)], k = clamp(Math.abs(d) / s.w, 0, 1); return s.yb + Math.pow(Math.max(0, 1 - k * k), .45) * s.H * .92 - 1; };
   // malha: chão + paredes em arco, anel por anel
   const idxF = [], K = 16, A = 26, M = K + A, ring = 2, R = Math.floor(N / ring), pos = new Float32Array(R * M * 3), col = new Float32Array(R * M * 3), uv = new Float32Array(R * M * 2), idx = [];
-  const cF = new T.Color('#857ba6'), cW = new T.Color('#3a3f7a'), cT = new T.Color('#1a1c44'), tmp = new T.Color();
+  const cF = new T.Color('#857ba6'), cW = new T.Color('#6a6aa8'), cT = new T.Color('#2a2c60'), tmp = new T.Color();
   for (let j = 0; j < R; j++) { const i = Math.min(N - 1, j * ring), s = S[i];
     for (let k = 0; k < M; k++) { let d, y, c;
       if (k < K) { d = lerp(s.w, -s.w, k / (K - 1)); y = groundY(i, d); c = tmp.copy(cF).lerp(cW, Math.pow(Math.abs(d) / s.w, 3)); }
@@ -114,10 +114,15 @@ function buildCave(q) {
   TL.load('arte/texturas/caverna/chao_pedras_cor.jpg', tx => { rep(tx).encoding = T.sRGBEncoding; matF.map = tx; matF.needsUpdate = true; }, undefined, () => { });
   if (q !== 'low') { TL.load('arte/texturas/caverna/chao_pedras_normal.jpg', tx => { matF.normalMap = rep(tx); matF.normalScale.set(1.4, 1.4); matF.needsUpdate = true; }, undefined, () => { });
     TL.load('arte/texturas/caverna/chao_pedras_rough.jpg', tx => { matF.roughnessMap = rep(tx); matF.needsUpdate = true; }, undefined, () => { }); }
-  new T.TextureLoader().load('arte/texturas/caverna/rocky_terrain_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  // paredes: textura montada com as pedras baixadas (maiores)
+  new T.TextureLoader().load('arte/texturas/caverna/parede_pedras_cor.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  if (q !== 'low') new T.TextureLoader().load('arte/texturas/caverna/parede_pedras_normal.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; mat.normalMap = tx; mat.normalScale.set(1.6, 1.6); mat.needsUpdate = true; }, undefined, () => { });
   const mesh = new T.Mesh(g, [matF, mat]); mesh.receiveShadow = q !== 'low';
   // tampas no começo e no fim
-  return { S, N, curve, groundY, ceilY, mesh };
+  // ponto na parede (f: 0 = chão da esquerda, 1 = chão da direita) e a direção para dentro da caverna
+  const wallPt = (i, f) => { const s = S[clamp(i | 0, 0, N - 1)], a = Math.PI * (1 - f), ca = Math.cos(a), sa = Math.sin(a), d = Math.sign(ca) * Math.pow(Math.abs(ca), .55) * (s.w + .5), y = s.yb + Math.pow(sa, .45) * s.H + .2 * sa;
+    const P = s.p.clone().addScaledVector(s.r, d); P.y = y; const c = s.p.clone(); c.y = s.yb + s.H * .3; return { P, n: c.sub(P).normalize() }; };
+  return { S, N, curve, groundY, ceilY, mesh, wallPt };
 }
 function place(C, u, d, up = 0) { const i = clamp(Math.round(u * (C.N - 1)), 0, C.N - 1), s = C.S[i]; const P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + up; return P; }
 function locate(C, p, guess) { let best = guess ?? 0, bd = 1e9; const a = guess == null ? 0 : Math.max(0, guess - 25), b = guess == null ? C.N - 1 : Math.min(C.N - 1, guess + 25);
@@ -188,6 +193,15 @@ function crystalModel(G, root) { const { C, scene } = G; let base = null; root.t
   const m0 = base.material; const mk = () => { const m = m0.clone(); m.emissive = new T.Color('#000000'); m.emissiveIntensity = 1; m.color = new T.Color('#6a6e88'); return m; };
   // os 5 cristais da missão viram o modelo
   G.qc.forEach(q => { const m = mk(), mesh = new T.Mesh(g, m); mesh.scale.setScalar(3.4); mesh.castShadow = G.q !== 'low'; q.g.add(mesh); q.c.visible = false; q.m = m; if (q.on) lit(q); });
+  // cristais saindo das paredes (cachos de 2 a 3), com cores e brilho
+  { const lite = G.q === 'low', cols = ['#5fe3ff', '#b47cff', '#ff7ad9', '#7fffd0'], per = lite ? 26 : 60, up = new V3(0, 1, 0), m4 = new T.Matrix4(), qt = new T.Quaternion(), q2 = new T.Quaternion(), sc = new V3();
+    cols.forEach((col, ci) => { const m = m0.clone(); m.emissive = new T.Color(col); m.emissiveIntensity = 1.5; m.color = new T.Color(col).multiplyScalar(.6); m.roughness = .25; const im = new T.InstancedMesh(g, m, per * 3); let n = 0;
+      for (let k = 0; k < per; k++) { const i = Math.floor(((k + ci / cols.length) / per) * (C.N - 6)) + 3 + Math.floor(Math.random() * 4), f = Math.random() < .5 ? .08 + Math.random() * .32 : .6 + Math.random() * .32, w = C.wallPt(i, f);
+        const cl = 1 + Math.floor(Math.random() * 3); for (let c = 0; c < cl; c++) { const tilt = new T.Euler((Math.random() - .5) * .9, Math.random() * 6.3, (Math.random() - .5) * .9); qt.setFromUnitVectors(up, w.n); q2.setFromEuler(tilt); qt.multiply(q2);
+          const z = (c ? 1.2 : 2) + Math.random() * 1.8, P = w.P.clone().addScaledVector(w.n, -.35 * z).add(new V3((Math.random() - .5) * .8, (Math.random() - .5) * .8, (Math.random() - .5) * .8)); sc.set(z * .7, z * (1.1 + Math.random() * .8), z * .7); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); } }
+      im.count = n; scene.add(im); G.crys.push(m); });
+    // algumas luzes coloridas perto dos cristais (só em Normal/Alta)
+    if (!lite) for (let k = 0; k < 6; k++) { const i = Math.round((k + .3) / 6 * (C.N - 1)), w = C.wallPt(i, k % 2 ? .25 : .75), L = new T.PointLight(cols[k % 4], 1.4, 14, 1.8); L.position.copy(w.P).addScaledVector(w.n, 1.5); scene.add(L); } }
   // cristais gigantes em volta da arena do chefão e da entrada
   const pos = [[.8, -.8], [.83, .85], [.88, -.9], [.91, .85], [.86, .95], [.06, .8], [.42, -.8]]; pos.forEach(([u, k], j) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], m = m0.clone(), col = ['#b47cff', '#5fe3ff', '#ff7ad9'][j % 3];
     m.emissive = new T.Color(col); m.emissiveIntensity = .9; m.color = new T.Color(col).multiplyScalar(.4); const mesh = new T.Mesh(g, m), d = k * s.w * .85; mesh.position.copy(place(C, u, d)).setY(C.groundY(i, d) - .4); mesh.scale.setScalar(5 + (j % 3) * 1.5); mesh.rotation.set((Math.random() - .5) * .4, Math.random() * 6, -Math.sign(k) * .25); scene.add(mesh); G.crys.push(m); }); }
