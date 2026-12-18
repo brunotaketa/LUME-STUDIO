@@ -208,7 +208,7 @@ function rs() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = in
 addEventListener('resize', rs); rs();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last = performance.now();
-function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+function frame(now) { if (mode === 'game') { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
   const g = x.createRadialGradient(W / 2, H * .55, 0, W / 2, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#1c3a7a'); g.addColorStop(.45, '#130f3d'); g.addColorStop(1, '#070716'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (mode !== 'intro' && mode !== 'gate') { cutT += dt; const z = scene === 'dark' ? 1 : 1 + Math.max(0, .14 - cutT * .05); x.save(); x.translate(W / 2, H / 2); x.scale(z, z); x.translate(-W / 2, -H / 2); if (scene !== 'dark') drawScene(scene, t); else { x.fillStyle = 'rgba(2,2,8,.82)'; x.fillRect(0, 0, W, H); } x.restore();
     const pc = scene === 'volcano' ? '255,140,60' : scene === 'snow' ? '255,255,255' : scene === 'village' || scene === 'dawn' ? '255,220,140' : scene === 'boss' ? '255,80,80' : '95,227,255', pc2 = scene === 'volcano' ? '255,210,150' : scene === 'snow' ? '255,255,255' : '210,250,255';
@@ -283,8 +283,11 @@ $('#oNar').value = save.nar || '1'; $('#oNar').onchange = e => { save.nar = e.ta
 $('#oSom').value = save.vol ?? 80; $('#oSom').oninput = e => { save.vol = +e.target.value; store(); if (SND.master) SND.master.gain.value = save.vol / 100 * .5; };
 $('#oDif').value = pick; $('#oDif').onchange = e => { pick = save.dif = e.target.value; store(); };
 $('#bNew').onclick = () => { renderDif(); $('#dMsg').textContent = ''; show('pDif'); };
-$('#bStart').onclick = () => { save.dif = pick; store(); const d = DIF.find(z => z.id === pick); $('#dMsg').textContent = 'Modo ' + d.n + ' escolhido! O mundo 3D do Lume é a próxima etapa da construção.'; $('#oDif').value = pick; };
-$('#bCont').onclick = () => { const d = DIF.find(z => z.id === save.dif); show('pDif'); renderDif(); $('#dMsg').textContent = 'Seu jogo salvo está no modo ' + (d ? d.n : 'Normal') + '.'; };
+function play(dif) { if (!window.LUME || !window.THREE) { $('#dMsg').textContent = 'Carregando o mundo 3D... verifique a internet e tente de novo.'; return; } hush(); mode = 'game'; L.on = false; if (SND.master) SND.master.gain.value = 0; $$('.sc').forEach(e => e.classList.add('off')); LUME.start(dif); }
+window.LUME_MENU = { show() { mode = 'menu'; if (SND.master) SND.master.gain.value = (save.vol ?? 80) / 100 * .5; try { save = Object.assign(JSON.parse(localStorage.getItem('lume') || '{}'), save); } catch (e) { } toMenu(); } };
+$('#bStart').onclick = () => { save.dif = pick; store(); $('#oDif').value = pick; play(pick); };
+$('#bCont').onclick = () => play(save.dif || 'normal');
+$('#oQ').value = save.q || (matchMedia('(pointer: coarse)').matches ? 'mid' : 'high'); $('#oQ').onchange = e => { save.q = e.target.value; store(); };
 $('#feats').innerHTML = FEATS.map(f => '<div><b>' + f[0] + '</b><span>' + f[1] + '</span></div>').join('');
 $('#bAbout').onclick = () => show('pAbout'); $('#bOpt').onclick = () => show('pOpt'); $('#bCred').onclick = () => show('pCred');
 $('#bReplay').onclick = () => { $('#menu').dataset.keep = ''; $('#byl').classList.add('off'); $('#skip').hidden = false; L.on = false; trail.length = 0; toIntro(); };
@@ -292,5 +295,13 @@ $$('[data-close]').forEach(b => b.onclick = () => show('menu'));
 }
 </script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="jogo.js"></script>
 </body>
 </html>
