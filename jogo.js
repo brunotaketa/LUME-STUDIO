@@ -98,19 +98,24 @@ function buildCave(q) {
   const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return s.yb + .45 * noise(i * .09, d * .35) + Math.max(0, Math.abs(d) - (s.w - 3)) * .9; };
   const ceilY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)], k = clamp(Math.abs(d) / s.w, 0, 1); return s.yb + Math.pow(Math.max(0, 1 - k * k), .45) * s.H * .92 - 1; };
   // malha: chão + paredes em arco, anel por anel
-  const K = 16, A = 26, M = K + A, ring = 2, R = Math.floor(N / ring), pos = new Float32Array(R * M * 3), col = new Float32Array(R * M * 3), uv = new Float32Array(R * M * 2), idx = [];
-  const cF = new T.Color('#5a4a6a'), cW = new T.Color('#3a3f7a'), cT = new T.Color('#1a1c44'), tmp = new T.Color();
+  const idxF = [], K = 16, A = 26, M = K + A, ring = 2, R = Math.floor(N / ring), pos = new Float32Array(R * M * 3), col = new Float32Array(R * M * 3), uv = new Float32Array(R * M * 2), idx = [];
+  const cF = new T.Color('#857ba6'), cW = new T.Color('#3a3f7a'), cT = new T.Color('#1a1c44'), tmp = new T.Color();
   for (let j = 0; j < R; j++) { const i = Math.min(N - 1, j * ring), s = S[i];
     for (let k = 0; k < M; k++) { let d, y, c;
       if (k < K) { d = lerp(s.w, -s.w, k / (K - 1)); y = groundY(i, d); c = tmp.copy(cF).lerp(cW, Math.pow(Math.abs(d) / s.w, 3)); }
       else { const a = Math.PI * (1 - (k - K + 1) / (A + 1)), ca = Math.cos(a), sa = Math.sin(a); const nz = noise(i * .13 + k, k * .7) * 1.1 + noise(i * .4, k * 1.9) * .5;
         d = Math.sign(ca) * Math.pow(Math.abs(ca), .55) * (s.w + nz * .8); y = s.yb + Math.pow(sa, .45) * s.H + nz * .6 * sa; c = tmp.copy(cW).lerp(cT, sa * .9); }
-      const P = s.p.clone().addScaledVector(s.r, d); const o = (j * M + k) * 3; pos[o] = P.x; pos[o + 1] = y; pos[o + 2] = P.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; uv[(j * M + k) * 2] = k / M * 6; uv[(j * M + k) * 2 + 1] = i * .06; }
-    if (j < R - 1) for (let k = 0; k < M; k++) { const a = j * M + k, b = j * M + (k + 1) % M, c2 = a + M, d2 = b + M; idx.push(a, c2, b, b, c2, d2); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const P = s.p.clone().addScaledVector(s.r, d); const o = (j * M + k) * 3; pos[o] = P.x; pos[o + 1] = y; pos[o + 2] = P.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; if (k < K) { uv[(j * M + k) * 2] = d / 4.5; uv[(j * M + k) * 2 + 1] = i * .12; } else { uv[(j * M + k) * 2] = k / M * 6; uv[(j * M + k) * 2 + 1] = i * .06; } }
+    if (j < R - 1) for (let k = 0; k < M; k++) { const a = j * M + k, b = j * M + (k + 1) % M, c2 = a + M, d2 = b + M; (k < K - 1 ? idxF : idx).push(a, c2, b, b, c2, d2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idxF.concat(idx)); g.addGroup(0, idxF.length, 0); g.addGroup(idxF.length, idx.length, 1); g.computeVertexNormals();
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: .05, side: T.DoubleSide });
+  // chão: textura montada com as pedras do "70 Stylized Rocks"
+  const matF = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide }), TL = new T.TextureLoader(), rep = tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.anisotropy = 4; return tx; };
+  TL.load('arte/texturas/caverna/chao_pedras_cor.jpg', tx => { rep(tx).encoding = T.sRGBEncoding; matF.map = tx; matF.needsUpdate = true; }, undefined, () => { });
+  if (q !== 'low') { TL.load('arte/texturas/caverna/chao_pedras_normal.jpg', tx => { matF.normalMap = rep(tx); matF.normalScale.set(1.4, 1.4); matF.needsUpdate = true; }, undefined, () => { });
+    TL.load('arte/texturas/caverna/chao_pedras_rough.jpg', tx => { matF.roughnessMap = rep(tx); matF.needsUpdate = true; }, undefined, () => { }); }
   new T.TextureLoader().load('arte/texturas/caverna/rocky_terrain_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
-  const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
+  const mesh = new T.Mesh(g, [matF, mat]); mesh.receiveShadow = q !== 'low';
   // tampas no começo e no fim
   return { S, N, curve, groundY, ceilY, mesh };
 }
