@@ -1,0 +1,3 @@
+arvores.glb - "Tree pack low poly game asset" (gerado com Nilo AI), enviado em models/trees.
+              Separado em 3 árvores (pinheiro, arvore, rosa) e texturas reduzidas para 1024.
+              Confira a licença na página de onde foi baixado antes de publicar na Play Store.

@@ -170,7 +170,7 @@ function loadModels(G) { if (!T.GLTFLoader) return; const ld = new T.GLTFLoader(
   ld.load(U.cristal || 'arte/modelos/caverna/cristal.glb', g => { if (G !== me || me.stop) return; crystalModel(me, g.scene); }, undefined, () => { }); }
 function rocks(G, root) { const { C, scene, q } = G, lite = q === 'low', meshes = []; let a = 11; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
   root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new V3()), sz = b.getSize(new V3()), k = 1 / Math.max(sz.x, sz.y, sz.z);
-    g.translate(-c.x, -b.min.y, -c.z); g.scale(k, k, k); if (!g.attributes.normal) g.computeVertexNormals(); const m = o.material.clone(); m.color = new T.Color('#9a94c8'); m.roughness = .9; m.metalness = 0; meshes.push({ g, m }); });
+    g.translate(-c.x, -b.min.y, -c.z); g.scale(k, k, k); if (!g.attributes.normal) g.computeVertexNormals(); const m = o.material.clone(); m.color = new T.Color(G.R.rockTint); m.roughness = .9; m.metalness = 0; meshes.push({ g, m }); });
   if (!meshes.length) return; const avoid = [...G.cps.map(c => c.p), ...G.qc.map(c => c.p), ...G.npcs.map(n => n.p)], total = lite ? 70 : 170, per = Math.ceil(total / meshes.length), m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3();
   meshes.forEach(({ g, m }) => { const im = new T.InstancedMesh(g, m, per); let n = 0;
     for (let k = 0; k < per * 3 && n < per; k++) { const u = .01 + rnd() * .97, i = Math.round(u * (C.N - 1)), s = C.S[i], side = rnd() < .5 ? -1 : 1, d = side * s.w * (.62 + rnd() * .38), P = s.p.clone().addScaledVector(s.r, d);
@@ -224,7 +224,8 @@ function buildLume() { const g = new T.Group(), gold = new T.MeshStandardMateria
 
 /* ================= inimigos: sombras ================= */
 const shadowGeo = (() => { const g = new T.IcosahedronGeometry(.8, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = new V3().fromBufferAttribute(p, i), k = 1 + .18 * noise(v.x * 4, v.y * 4 + v.z * 3); p.setXYZ(i, v.x * k, v.y * k * 1.1, v.z * k); } g.computeVertexNormals(); return g; })();
-function makeShadow(scale = 1) { const g = new T.Group(), body = new T.Mesh(shadowGeo, new T.MeshStandardMaterial({ color: '#0a0612', roughness: .6, metalness: .2, emissive: '#1a0020', emissiveIntensity: .5 })); g.add(body);
+function makeShadow(scale = 1, vr) { const g = new T.Group(), body = new T.Mesh(shadowGeo, new T.MeshStandardMaterial({ color: vr ? '#0e1a08' : '#0a0612', roughness: .6, metalness: .2, emissive: vr ? '#0a2000' : '#1a0020', emissiveIntensity: .5 })); g.add(body); body.userData.em = vr ? '#0a2000' : '#1a0020';
+  if (vr) { const tm = new T.MeshStandardMaterial({ color: '#3a2a12' }); for (let k = 0; k < 12; k++) { const t = new T.Mesh(new T.ConeGeometry(.08, .45, 5), tm), a = Math.random() * 6.28, b = .3 + Math.random() * 1.6; t.position.set(Math.sin(b) * Math.cos(a) * .8, Math.cos(b) * .85, Math.sin(b) * Math.sin(a) * .8); t.lookAt(t.position.clone().multiplyScalar(2)); t.rotateX(Math.PI / 2); g.add(t); } }
   const eM = new T.MeshBasicMaterial({ color: '#ff3355' }); for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.11, 8, 6), eM); e.scale.set(1.4, .7, .6); e.position.set(s * .26, .18, .68); g.add(e); }
   const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,40,80'), color: '#ff2050', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .55 })); gl.scale.set(2.2, 1.2, 1); gl.position.set(0, .18, .7); g.add(gl);
   g.scale.setScalar(scale); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, body }; }
@@ -243,7 +244,10 @@ function makeTatu() { const g = new T.Group(), shell = new T.Mesh(new T.SphereGe
   const L = new T.PointLight('#ffe39a', 1.4, 9); L.position.set(1.4, 1.2, 0); g.add(L); g.rotation.y = -Math.PI / 2; return g; }
 
 /* ================= iniciar ================= */
-function start(dif) {
+function start(dif, reg) {
+  // cores do código em sRGB -> lineares (no r128 elas ficavam desbotadas na tela)
+  if (!T.Color.prototype.__lin) { const CP = T.Color.prototype, sS = CP.setStyle, sH = CP.setHex, sL = CP.setHSL; let dep = 0; const wrap = f => function (...a) { dep++; f.apply(this, a); dep--; if (!dep) this.convertSRGBToLinear(); return this; };
+    CP.setStyle = wrap(sS); CP.setHex = wrap(sH); CP.setHSL = wrap(sL); CP.__lin = 1; }
   if (G) return; sfxInit(); try { if (SFX.c.state === 'suspended') SFX.c.resume(); } catch (e) { }
   let save = {}; try { save = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { }
   const q = save.q || (matchMedia('(pointer: coarse)').matches ? 'mid' : 'high'), D = DIFF[dif] || DIFF.normal;
@@ -252,12 +256,11 @@ function start(dif) {
   const pr = q === 'low' ? 1 : q === 'mid' ? Math.min(1.5, devicePixelRatio) : q === '4k' ? Math.max(devicePixelRatio, 3840 / innerWidth) : Math.min(2, devicePixelRatio);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
   renderer.shadowMap.enabled = q === 'high' || q === '4k'; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const scene = new T.Scene(); scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022);
-  scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4));
-  const camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .1, 400);
-  const C = buildCave(q); scene.add(C.mesh);
-  G = { ui, renderer, scene, camera, C, q, D, dif, crys: [], t: 0, dead: false, paused: false, done: false, quest: 0, lit: 0, bossOn: false, bossDead: false, enemies: [], orbs: [], shots: [], fx: [], npcs: [], cps: [], qc: [], cp: 0, dlg: null, keys: {}, input: { mx: 0, my: 0, fly: false, atk: false }, cam: { yaw: 0, pitch: .32, dist: 7, drag: 0, p: new V3() }, save };
-  decorate(G);
+  const scene = new T.Scene(), RG = REG[reg] ? reg : 'cave', Rg = REG[RG];
+  const camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .1, 700);
+  const C = Rg.build(q); scene.add(C.mesh);
+  G = { reg: RG, R: Rg, ui, renderer, scene, camera, C, q, D, dif, crys: [], t: 0, dead: false, paused: false, done: false, quest: 0, lit: 0, bossOn: false, bossDead: false, enemies: [], orbs: [], shots: [], fx: [], npcs: [], cps: [], qc: [], cp: 0, dlg: null, keys: {}, input: { mx: 0, my: 0, fly: false, atk: false }, cam: { yaw: 0, pitch: .32, dist: 7, drag: 0, p: new V3() }, save };
+  Rg.env(G); Rg.decorate(G); ui.querySelector('.boss b').textContent = Rg.bossName;
   // bloom (brilho) em Normal/Alta
   if (q !== 'low' && T.EffectComposer && T.UnrealBloomPass) { try { const cmp = new T.EffectComposer(renderer); cmp.addPass(new T.RenderPass(scene, camera)); const bl = new T.UnrealBloomPass(new T.Vector2(innerWidth / 2, innerHeight / 2), .55, .5, .82); cmp.addPass(bl);
       if (T.ShaderPass) cmp.addPass(new T.ShaderPass({ uniforms: { tDiffuse: { value: null }, ex: { value: renderer.toneMappingExposure } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -266,34 +269,13 @@ function start(dif) {
   // jogador
   const lume = buildLume(); scene.add(lume.g); const P = G.pl = { p: place(C, .02, 0, 1.6), v: new V3(), hp: 100 * D.hp, max: 100 * D.hp, en: 100, gnd: false, li: 0, atkCd: 0, inv: 0, face: 0, lume, coyote: 0 };
   P.li = locate(C, P.p).i; G.cam.yaw = Math.atan2(-C.S[P.li].t.x, -C.S[P.li].t.z);
-  // fogueiras (checkpoints)
-  [.02, .34, .69].forEach((u, k) => { const p = place(C, u, k ? (k % 2 ? 4 : -4) : 3.5), g = new T.Group(); const st = new T.Mesh(new T.CylinderGeometry(.5, .7, .5, 10), new T.MeshStandardMaterial({ color: '#4a4060', roughness: .9 })); st.position.y = .25; g.add(st);
-    const f = new T.Sprite(new T.SpriteMaterial({ map: glowTex('120,220,255'), color: '#6fdcff', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); f.scale.set(1.8, 2.4, 1); f.position.y = 1.2; g.add(f); const L = new T.PointLight('#6fdcff', k === 0 ? 1.6 : .3, 12); L.position.y = 1.4; g.add(L);
-    g.position.copy(p); scene.add(g); G.cps.push({ p, g, f, L, on: k === 0, u }); });
-  // cristais da missão (apagados)
-  [[.17, -1, 0], [.27, 1, 5.5], [.47, -1, 0], [.56, 1, 6], [.64, -1, 0]].forEach(([u, sd, up]) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], d = sd * s.w * .5; if (up) up = Math.max(3.2, Math.min(up, C.ceilY(i, d) - C.groundY(i, d) - 3.2)); const p = place(C, u, d, up), g = new T.Group();
-    if (up) { const led = new T.Mesh(new T.CylinderGeometry(1.6, 1, up, 8), new T.MeshStandardMaterial({ color: '#2c2a52', roughness: .95 })); led.position.y = -up / 2; g.add(led); }
-    const m = new T.MeshStandardMaterial({ color: '#555a70', emissive: '#000000', roughness: .3, metalness: .2 }), c = new T.Mesh(new T.OctahedronGeometry(1, 0), m); c.scale.set(.7, 1.8, .7); c.position.y = 1.6; g.add(c);
-    const L = new T.PointLight('#5fe3ff', 0, 16); L.position.y = 2; g.add(L); g.position.copy(p); scene.add(g); G.qc.push({ p: p.clone().setY(p.y + 1.6), g, c, m, L, on: false }); });
-  // portão de pedra com runas
-  { const u = .745, i = Math.round(u * (C.N - 1)), s = C.S[i], g = new T.Group(), w = s.w * 2.2, h = s.H + 2; const wall = new T.Mesh(new T.BoxGeometry(w, h, 1.6), new T.MeshStandardMaterial({ color: '#2a2648', roughness: .9 })); wall.position.y = h / 2 - 1; g.add(wall);
-    const runes = []; for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.RingGeometry(.35, .55, 20), new T.MeshBasicMaterial({ color: '#2a3060', side: T.DoubleSide })); r.position.set((k - 2) * 1.5, 3.2, .85); g.add(r); runes.push(r); }
-    g.position.copy(place(C, u, 0)); g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h }; }
-  // NPCs
-  { const v = makeVovo(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'vovo', n: 'Vovó Cogumelo', g: v, p, r: 3.6 }); }
-  { const t = makeTatu(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); t.rotateY(-Math.PI / 2); scene.add(t); G.npcs.push({ id: 'tito', n: 'Tito, o tatu mineiro', g: t, p, r: 3.4 }); }
-  // inimigos ao longo da caverna
-  [.1, .14, .21, .24, .31, .38, .43, .5, .53, .59, .62, .67].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
-  // chefão
-  { const sh = makeShadow(3.4), crown = new T.Group(); for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.ConeGeometry(.12, .7, 5), new T.MeshStandardMaterial({ color: '#3a0a2a', emissive: '#ff2060', emissiveIntensity: .8 })), a = k / 7 * 6.28; c.position.set(Math.cos(a) * .45, .85, Math.sin(a) * .45); crown.add(c); } sh.g.add(crown);
-    sh.g.position.copy(place(C, .87, 0, 4)); sh.g.visible = false; scene.add(sh.g); G.boss = { ...sh, hp: 34 * D.ehp, max: 34 * D.ehp, st: 'idle', t: 0, slamT: 4, shotT: 6, half: false, li: Math.round(.87 * (C.N - 1)), vy: 0, base: 0 }; }
-  loadModels(G);
+  G.R.setup(G);
   // controles
   bindInput(); questText(); resize(); addEventListener('resize', resize);
-  setTimeout(() => talk('vovo'), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
+  setTimeout(() => talk(G.R.first), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
   G.last = performance.now(); requestAnimationFrame(loop);
 }
-function spawnShadow(u, d, near) { const { C, D, scene } = G, s = makeShadow(.9 + Math.random() * .4), p = near ? near.clone() : place(C, u, d, 1.4); s.g.position.copy(p); scene.add(s.g); G.enemies.push({ ...s, p: s.g.position, home: p.clone(), hp: 3 * D.ehp, st: 'idle', t: Math.random() * 3, cd: 0, li: locate(C, p).i, hurt: 0, wob: Math.random() * 6 }); }
+function spawnShadow(u, d, near, vr) { const { C, D, scene } = G, s = makeShadow(.9 + Math.random() * .4, vr), p = near ? near.clone() : place(C, u, d, 1.4); s.g.position.copy(p); scene.add(s.g); G.enemies.push({ ...s, p: s.g.position, home: p.clone(), hp: 3 * D.ehp, st: 'idle', t: Math.random() * 3, cd: 0, li: locate(C, p).i, hurt: 0, wob: Math.random() * 6 }); }
 function resize() { if (!G) return; G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); G.renderer.setSize(innerWidth, innerHeight); if (G.cmp) G.cmp.setSize(innerWidth, innerHeight); }
 
 /* ================= entrada: teclado, mouse e toque ================= */
@@ -321,16 +303,20 @@ const TALK = {
   vovo2: ['A caverna inteira está brilhando de novo! Obrigada, Lume!'],
   tito0: ['Opa! Tito, tatu mineiro, a seu dispor.', 'Esse portão só abre com os cinco cristais acesos.', 'E dizem que do outro lado mora o Rei das Sombras... Quando ele pular, voe! A onda dele só pega quem está no chão.'],
   tito1: ['O portão abriu! Vai lá, pequena chama. Eu fico aqui torcendo... de longe.'],
-  tito2: ['Você venceu o Rei das Sombras! Siga a luz no fim do túnel, lá fora é a floresta.'] };
-function talk(id) { const n = G.npcs.find(z => z.id === id); if (!n) return; let key;
-  if (id === 'vovo') { key = G.quest === 0 ? 'vovo0' : G.lit >= 5 ? 'vovo2' : 'vovo1'; if (G.quest === 0) G.quest = 1; }
-  else key = G.bossDead ? 'tito2' : G.lit >= 5 ? 'tito1' : 'tito0';
+  tito2: ['Você venceu o Rei das Sombras! Siga a luz no fim do túnel, lá fora é a floresta.'],
+  capi0: ['Ah, que luz bonita! Eu sou a Dona Capivara, e este passarinho é o Pipoca.', 'O Curupira está bravo. Alguém derrubou árvores da floresta, e ele prendeu os vagalumes em gaiolas de espinhos.', 'Sem os vagalumes, a floresta fica escura à noite. Solte os cinco, pequena chama!', 'Use a sua luz perto das gaiolas. Algumas estão no alto das árvores, então voe!', 'E cuidado com as sombras-espinho.'],
+  capi1: ['Ainda tem vagalume preso por aí. Procure o brilho amarelo!', 'Quando soltar todos, a parede de espinhos no fim da trilha vai murchar.'],
+  capi2: ['Os vagalumes estão livres! Obrigada, Lume. A floresta inteira agradece.'],
+  jabu0: ['Devagar e sempre... Eu sou o Seu Jabuti.', 'Essa parede de espinhos foi o Curupira que fez. Só murcha quando os vagalumes estiverem livres.', 'Um conselho de velho: o Curupira cria cópias de si mesmo. O de verdade tem os pés virados para trás!', 'E quando ele pular, as raízes sobem do chão. Voe!'],
+  jabu1: ['A parede murchou! Vá com calma... quer dizer, vá rápido, você é uma chama.'],
+  jabu2: ['Você acalmou o Curupira! Ele só queria proteger a floresta. Siga a trilha, a vila fica logo ali.'] };
+function talk(id) { const n = G.npcs.find(z => z.id === id); if (!n) return; const key = G.R.talkKey(id);
   G.dlg = { n: n.n, lines: TALK[key], i: 0 }; showLine(); questText(); }
 function talkNear() { const n = G.npcs.find(z => z.p.distanceTo(G.pl.p) < z.r + 1); if (n) talk(n.id); }
 function showLine() { const d = G.ui.querySelector('.dlg'), L = G.dlg; d.hidden = false; d.innerHTML = '<b></b><span></span><small>Toque para continuar</small>'; d.firstChild.textContent = L.n; d.children[1].textContent = L.lines[L.i]; voice(L.lines[L.i]); tone(700, 760, .08, .06, 'triangle'); }
 function nextLine() { const L = G.dlg; if (!L) return; L.i++; if (L.i >= L.lines.length) { G.dlg = null; G.ui.querySelector('.dlg').hidden = true; try { speechSynthesis.cancel(); } catch (e) { } return; } showLine(); }
-function questText() { const el = G.ui.querySelector('.quest'); let t, s = 'Caverna de Cristal';
-  if (G.bossDead) t = G.exit.open ? 'Siga a luz até a saída' : 'Pegue o fragmento de luz'; else if (G.lit >= 5) t = 'Atravesse o portão e enfrente o Rei das Sombras'; else if (G.quest === 0) t = 'Fale com a Vovó Cogumelo'; else t = 'Acenda os cristais apagados: ' + G.lit + '/5';
+function questText() { const el = G.ui.querySelector('.quest'), s = G.R.name; let t;
+  if (G.bossDead) t = G.exit.open ? 'Siga a luz até a saída' : 'Pegue o fragmento de luz'; else t = G.R.quest();
   el.innerHTML = '<small></small><span></span>'; el.firstChild.textContent = s.toUpperCase(); el.children[1].textContent = t; }
 function msg(big, small = '', ms = 2200) { const m = G.ui.querySelector('.msg'); m.innerHTML = '<span></span><small></small>'; m.firstChild.textContent = big; m.children[1].textContent = small; m.style.opacity = 1; clearTimeout(G.msgT); G.msgT = setTimeout(() => m.style.opacity = 0, ms); }
 
@@ -338,13 +324,14 @@ function msg(big, small = '', ms = 2200) { const m = G.ui.querySelector('.msg');
 function attack() { const P = G.pl; if (!P || G.dead || G.paused || G.dlg || P.atkCd > 0) return; P.atkCd = .55; sPulse(); vib(20);
   const ring = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })); ring.position.copy(P.p); G.scene.add(ring); G.fx.push({ m: ring, t: 0, T: .35, r: 5.5 });
   const R = 5.5; for (const e of G.enemies) { if (e.dead) continue; const d = e.p.distanceTo(P.p); if (d < R) hitEnemy(e, 1, P.p); }
-  const B = G.boss; if (G.bossOn && !G.bossDead && B.g.position.distanceTo(P.p) < R + 2.6) { B.hp -= 1; B.hurt = .15; tone(200, 120, .2, .2, 'square'); if (!B.half && B.hp < B.max / 2) { B.half = true; msg('O Rei está furioso!', 'Mais sombras apareceram', 1800); spawnShadow(0, 0, B.g.position.clone().addScaledVector(G.C.S[B.li].r, 5)); spawnShadow(0, 0, B.g.position.clone().addScaledVector(G.C.S[B.li].r, -5)); } if (B.hp <= 0) bossDie(); }
+  if (G.bossOn && !G.bossDead && G.R.onAttack) G.R.onAttack(P, R);
+  const B = G.boss, bc = B.g.position.clone(); if (G.reg === 'forest') bc.y += 2.4; if (G.bossOn && !G.bossDead && bc.distanceTo(P.p) < R + 2.6) { B.hp -= 1; B.hurt = .15; tone(200, 120, .2, .2, 'square'); if (!B.half && B.hp < B.max / 2) { B.half = true; G.R.onHalf(B); } if (B.hp <= 0) bossDie(); }
   for (const c of G.qc) if (!c.on && c.p.distanceTo(P.p) < 4) lightCrystal(c); }
 function hitEnemy(e, dmg, from) { e.hp -= dmg; e.hurt = .18; const k = e.p.clone().sub(from).setY(0).normalize().multiplyScalar(6); e.kb = k; tone(240, 140, .12, .15, 'square'); if (e.hp <= 0) killEnemy(e); }
 function killEnemy(e) { e.dead = true; sKill(); burst(e.p, '#ff6a8a', 26); G.scene.remove(e.g); const o = new T.Sprite(new T.SpriteMaterial({ map: glowTex('180,255,240'), color: '#aaffee', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); o.scale.set(1.1, 1.1, 1); o.position.copy(e.p); G.scene.add(o); G.orbs.push({ m: o, p: o.position, t: 0, heal: 12 }); }
-function lightCrystal(c) { c.on = true; G.lit++; lit(c); c.L.intensity = 2.5; sChime(G.lit); burst(c.p, '#9ff3ff', 40); vib(40);
-  G.gate.runes[G.lit - 1].material.color.set('#7ff0ff'); if (G.quest === 0) G.quest = 1;
-  if (G.lit >= 5) { msg('O portão se abriu!', 'Siga até o fundo da caverna', 2600); G.gate.opening = true; noiseHit(1.6, 200, .6); } else msg('Cristal aceso! ' + G.lit + '/5', '', 1500); questText(); }
+function lightCrystal(c) { c.on = true; G.lit++; G.R.light(c); sChime(G.lit); vib(40);
+  G.gate.runes[G.lit - 1].material.color.set(G.R.runeOn); if (G.quest === 0) G.quest = 1;
+  if (G.lit >= 5) { msg(G.R.allMsg[0], G.R.allMsg[1], 2600); G.gate.opening = true; noiseHit(1.6, 200, .6); } else msg(G.R.itemMsg(G.lit), '', 1500); questText(); }
 function burst(p, col, n) { const g = new T.BufferGeometry(), pos = new Float32Array(n * 3), vel = []; for (let k = 0; k < n; k++) { pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; vel.push(new V3(Math.random() - .5, Math.random() * .9, Math.random() - .5).normalize().multiplyScalar(3 + Math.random() * 5)); }
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.Points(g, new T.PointsMaterial({ size: .5, map: glowTex(), color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); G.scene.add(m); G.fx.push({ m, t: 0, T: 1, vel, pts: true }); }
 const vib = ms => { try { let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } if (s.vib !== '0' && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
@@ -352,17 +339,18 @@ const vib = ms => { try { let s = {}; try { s = JSON.parse(localStorage.getItem(
 /* ================= dano, apagar e voltar ================= */
 function hurt(n, from) { const P = G.pl; if (P.inv > 0 || G.dead) return; P.hp -= n * G.D.dmg; P.inv = 1; sHurt(); vib(80); if (from) { const k = P.p.clone().sub(from).setY(0).normalize().multiplyScalar(9); P.v.x = k.x; P.v.z = k.z; P.v.y = 4; } G.shake = .35; if (P.hp <= 0) die(); }
 function die() { G.dead = true; P0().hp = 0; msg('Sua luz se apagou...', G.D.back === 'perto' ? 'Voltando perto de onde caiu' : 'Voltando para a última fogueira', 2400); const f = G.ui.querySelector('.fade'); f.style.opacity = .85;
-  setTimeout(() => { const P = P0(); let p; if (G.D.back === 'perto') { const i = Math.max(2, P.li - 18); p = place(G.C, i / (G.C.N - 1), 0, 1.6); if (G.gate && !G.gate.open && i >= G.gate.i - 3) p = place(G.C, (G.gate.i - 6) / (G.C.N - 1), 0, 1.6); if (G.bossOn && !G.bossDead) p = place(G.C, (G.gate.i + 8) / (G.C.N - 1), 0, 1.6); } else { const c = G.cps[G.cp]; p = c.p.clone().add(new V3(0, 1.6, 0)); if (G.bossOn && !G.bossDead) { G.bossOn = false; G.boss.g.visible = false; G.ui.querySelector('.boss').hidden = true; G.boss.hp = G.boss.max; G.boss.half = false; } }
+  setTimeout(() => { const P = P0(); let p; if (G.D.back === 'perto') { const i = Math.max(2, P.li - 18); p = place(G.C, i / (G.C.N - 1), 0, 1.6); if (G.gate && !G.gate.open && i >= G.gate.i - 3) p = place(G.C, (G.gate.i - 6) / (G.C.N - 1), 0, 1.6); if (G.bossOn && !G.bossDead) p = place(G.C, (G.gate.i + 8) / (G.C.N - 1), 0, 1.6); } else { const c = G.cps[G.cp]; p = c.p.clone().add(new V3(0, 1.6, 0)); if (G.bossOn && !G.bossDead) { G.bossOn = false; G.boss.g.visible = false; G.ui.querySelector('.boss').hidden = true; G.boss.hp = G.boss.max; G.boss.half = false; (G.clones || []).forEach(c => G.scene.remove(c.g)); G.clones = []; } }
     P.p.copy(p); P.v.set(0, 0, 0); P.hp = P.max; P.en = 100; P.li = locate(G.C, P.p).i; G.dead = false; f.style.opacity = 0; }, 2200); }
 const P0 = () => G.pl;
-function bossDie() { const B = G.boss; G.bossDead = true; sBoom(); burst(B.g.position, '#ffffff', 80); burst(B.g.position, '#ff6a8a', 50); B.g.visible = false; G.ui.querySelector('.boss').hidden = true; msg('Rei das Sombras derrotado!', 'Pegue o fragmento de luz', 3000);
-  G.enemies.forEach(e => { if (!e.dead) killEnemy(e); }); const f = new T.Mesh(new T.OctahedronGeometry(.6, 0), new T.MeshBasicMaterial({ color: '#fff6c8' })); f.position.copy(B.g.position).setY(G.C.groundY(B.li, 0) + 1.8); G.scene.add(f); const L = new T.PointLight('#fff1c0', 3, 20); f.add(L); G.frag = f; questText(); }
-function regionDone() { if (G.done) return; G.done = true; sChime(0); setTimeout(() => sChime(7), 400); let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } s.cave = 1; try { localStorage.setItem('lume', JSON.stringify(s)); } catch (e) { }
-  panel('Caverna de Cristal concluída!', 'Você acendeu a caverna e derrotou o Rei das Sombras. A próxima região, a Floresta, está chegando!', [['Voltar ao menu', quit, 1], ['Jogar de novo', () => { quit(); setTimeout(() => start(G0dif), 50); }]]); }
+function bossDie() { const B = G.boss; G.bossDead = true; sBoom(); burst(B.g.position, '#ffffff', 80); burst(B.g.position, '#ff6a8a', 50); B.g.visible = false; G.ui.querySelector('.boss').hidden = true; msg(G.R.bossDown[0], G.R.bossDown[1], 3000); (G.clones || []).forEach(c => G.scene.remove(c.g)); G.clones = [];
+  G.enemies.forEach(e => { if (!e.dead) killEnemy(e); }); const f = new T.Mesh(new T.OctahedronGeometry(.6, 0), new T.MeshBasicMaterial({ color: '#fff6c8' })); f.position.copy(B.g.position); { const lo = locate(G.C, f.position, B.li); f.position.y = G.C.groundY(lo.i, lo.d) + 1.8; } G.scene.add(f); const L = new T.PointLight('#fff1c0', 3, 20); f.add(L); G.frag = f; questText(); }
+function regionDone() { if (G.done) return; G.done = true; sChime(0); setTimeout(() => sChime(7), 400); let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } s[G.reg] = 1; try { localStorage.setItem('lume', JSON.stringify(s)); } catch (e) { } const Rg = G.R, me = G.reg;
+  const btns = Rg.next ? [['Ir para a ' + REG[Rg.next].name, () => { quit(true); setTimeout(() => start(G0dif, Rg.next), 50); }, 1], ['Voltar ao menu', () => quit()]] : [['Voltar ao menu', () => quit(), 1]];
+  btns.push(['Jogar de novo', () => { quit(true); setTimeout(() => start(G0dif, me), 50); }]); panel(Rg.done[0], Rg.done[1], btns); }
 let G0dif = 'normal';
 function panel(h, p, btns) { const el = G.ui.querySelector('.panel'); el.hidden = false; el.innerHTML = '<div><h2></h2><p></p></div>'; el.querySelector('h2').textContent = h; el.querySelector('p').textContent = p; btns.forEach(([t, f, main]) => { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = f; el.firstChild.appendChild(b); }); }
-function pause(on) { if (!G || G.done) return; G.paused = on; const el = G.ui.querySelector('.panel'); if (!on) { el.hidden = true; G.last = performance.now(); return; } panel('Pausado', 'Dificuldade: ' + G.D.n, [['Continuar', () => pause(false), 1], ['Menu principal', quit]]); }
-function quit() { if (!G) return; G.stop = true; removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey); removeEventListener('resize', resize); try { speechSynthesis.cancel(); } catch (e) { } G.renderer.dispose(); G.ui.remove(); G = null; if (window.LUME_MENU) LUME_MENU.show(); }
+function pause(on) { if (!G || G.done) return; G.paused = on; const el = G.ui.querySelector('.panel'); if (!on) { el.hidden = true; G.last = performance.now(); return; } panel('Pausado', 'Dificuldade: ' + G.D.n, [['Continuar', () => pause(false), 1], ['Menu principal', () => quit()]]); }
+function quit(noMenu) { if (!G) return; G.stop = true; removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey); removeEventListener('resize', resize); try { speechSynthesis.cancel(); } catch (e) { } G.renderer.dispose(); G.ui.remove(); G = null; if (!noMenu && window.LUME_MENU) LUME_MENU.show(); }
 
 /* ================= laço principal ================= */
 function loop(now) { if (!G || G.stop) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - G.last) / 1000); G.last = now; if (G.paused) return; G.t += dt; update(dt); (G.cmp || G.renderer).render(G.scene, G.camera); }
@@ -384,7 +372,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   // portão
   const gt = G.gate; if (gt.opening && gt.open < 1) { gt.open = Math.min(1, gt.open + dt * .35); gt.g.position.y = gt.y0 - gt.open * (gt.h + .5); G.shake = Math.max(G.shake || 0, .08); if (gt.open >= 1) { gt.g.visible = false; } }
   if (gt.open < .8 && P.li >= gt.i - 3) { const s = C.S[gt.i - 3]; P.p.x = s.p.x + s.r.x * lo.d; P.p.z = s.p.z + s.r.z * lo.d; P.li = gt.i - 3; }
-  if (!G.bossDead && G.lit >= 5 && !G.bossOn && P.li > gt.i + 6) { G.bossOn = true; G.boss.g.visible = true; G.boss.t = 0; G.ui.querySelector('.boss').hidden = false; msg('REI DAS SOMBRAS', 'Quando ele pular, voe!', 2600); sBoom(); }
+  if (!G.bossDead && G.lit >= 5 && !G.bossOn && P.li > gt.i + 6) { G.bossOn = true; G.boss.g.visible = true; G.boss.t = 0; G.ui.querySelector('.boss').hidden = false; msg(G.R.bossIntro[0], G.R.bossIntro[1], 2600); sBoom(); }
   if (!G.bossDead && P.li > Math.round(.95 * (C.N - 1))) { const s = C.S[Math.round(.95 * (C.N - 1))]; P.p.x = s.p.x + s.r.x * lo.d; P.p.z = s.p.z + s.r.z * lo.d; }
   P.atkCd -= dt; P.inv -= dt;
   // visual do Lume
@@ -398,20 +386,26 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
     if (dist < 13 && !G.dead && Math.abs(P.li - e.li) < 60) { const dir = P.p.clone().sub(e.p).setY(0).normalize(); e.p.addScaledVector(dir, sp * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); if (dist < 1.7 && e.cd <= 0) { e.cd = 1.2; hurt(12, e.p); } }
     else { const h = e.home.clone().add(new V3(Math.sin(e.t * .5) * 3, 0, Math.cos(e.t * .4) * 3)), dir = h.sub(e.p).setY(0); if (dir.length() > .3) { dir.normalize(); e.p.addScaledVector(dir, sp * .4 * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); } }
     if (e.kb) { e.p.addScaledVector(e.kb, dt); e.kb.multiplyScalar(Math.pow(.02, dt)); if (e.kb.length() < .1) e.kb = null; }
-    e.p.y = lerp(e.p.y, gyE + Math.sin(e.wob) * .2, Math.min(1, dt * 6)); const s = 1 + Math.sin(e.wob * 1.3) * .06; e.body.scale.set(s, 1 / s, s); e.hurt -= dt; e.body.material.emissive.set(e.hurt > 0 ? '#ffffff' : '#1a0020'); }
+    e.p.y = lerp(e.p.y, gyE + Math.sin(e.wob) * .2, Math.min(1, dt * 6)); const s = 1 + Math.sin(e.wob * 1.3) * .06; e.body.scale.set(s, 1 / s, s); e.hurt -= dt; e.body.material.emissive.set(e.hurt > 0 ? '#ffffff' : e.body.userData.em); }
   // orbes de cura
   G.orbs = G.orbs.filter(o => { o.t += dt; o.p.y += Math.sin(o.t * 3) * .01; const d = o.p.distanceTo(P.p); if (d < 5) o.p.lerp(P.p, Math.min(1, dt * 6)); if (d < .9) { P.hp = Math.min(P.max, P.hp + o.heal); tone(900, 1300, .15, .1); G.scene.remove(o.m); return false; } return true; });
   // chefão
-  if (G.bossOn && !G.bossDead) bossTick(dt);
+  if (G.bossOn && !G.bossDead) G.R.tick(dt);
+  else if (G.waves || G.shots.length) bossFx(dt);
   // fragmento e saída
-  if (G.frag) { G.frag.rotation.y += dt * 2; G.frag.position.y += Math.sin(t * 2) * .005; if (G.frag.position.distanceTo(P.p) < 1.6) { G.scene.remove(G.frag); G.frag = null; G.exit.open = true; sChime(3); msg('Fragmento de luz!', 'A saída da caverna se abriu', 2600); G.crys.forEach(m => m.emissiveIntensity *= 1.4); questText(); } }
+  if (G.frag) { G.frag.rotation.y += dt * 2; G.frag.position.y += Math.sin(t * 2) * .005; if (G.frag.position.distanceTo(P.p) < 1.6) { G.scene.remove(G.frag); G.frag = null; G.exit.open = true; sChime(3); msg('Fragmento de luz!', 'O caminho se abriu', 2600); G.crys.forEach(m => m.emissiveIntensity *= 1.4); questText(); } }
   if (G.exit.open) { G.exit.m.material.opacity = Math.min(1, G.exit.m.material.opacity + dt * .5); if (G.exit.p.distanceTo(P.p) < 8) regionDone(); }
   // efeitos
-  G.fx = G.fx.filter(f => { f.t += dt; const k = f.t / f.T; if (f.pts) { const a = f.m.geometry.attributes.position; for (let i = 0; i < f.vel.length; i++) { f.vel[i].y -= 6 * dt; a.setXYZ(i, a.getX(i) + f.vel[i].x * dt, a.getY(i) + f.vel[i].y * dt, a.getZ(i) + f.vel[i].z * dt); } a.needsUpdate = true; f.m.material.opacity = 1 - k; } else { f.m.scale.setScalar(.5 + k * f.r); f.m.material.opacity = .5 * (1 - k); if (f.fol) f.m.position.copy(f.fol); } if (k >= 1) { G.scene.remove(f.m); return false; } return true; });
+  G.fx = G.fx.filter(f => { f.t += dt; const k = f.t / f.T; if (f.pts) { const a = f.m.geometry.attributes.position; for (let i = 0; i < f.vel.length; i++) { f.vel[i].y -= 6 * dt; a.setXYZ(i, a.getX(i) + f.vel[i].x * dt, a.getY(i) + f.vel[i].y * dt, a.getZ(i) + f.vel[i].z * dt); } a.needsUpdate = true; f.m.material.opacity = 1 - k; } else { if (f.print) f.m.material.opacity = .8 * (1 - k); else { f.m.scale.setScalar(.5 + k * f.r); f.m.material.opacity = .5 * (1 - k); } if (f.fol) f.m.position.copy(f.fol); } if (k >= 1) { G.scene.remove(f.m); return false; } return true; });
   G.crys.forEach((m, k) => m.emissiveIntensity = (m.userData.b || (m.userData.b = m.emissiveIntensity)) * (.85 + .15 * Math.sin(t * 1.5 + k)));
   if (G.dust) G.dust.rotation.y = Math.sin(t * .05) * .02;
   if (G.lake) G.lake.material.emissiveIntensity = .45 + .15 * Math.sin(t * 1.7);
-  drip -= dt; if (drip <= 0) { drip = 2 + Math.random() * 4; tone(1800 + Math.random() * 900, 900, .18, .04); }
+  if (G.reg === 'cave') { drip -= dt; if (drip <= 0) { drip = 2 + Math.random() * 4; tone(1800 + Math.random() * 900, 900, .18, .04); } }
+  else { drip -= dt; if (drip <= 0) { drip = 1.5 + Math.random() * 3; const f = 2200 + Math.random() * 1200; tone(f, f * 1.15, .09, .03, 'triangle'); setTimeout(() => tone(f * 1.1, f * 1.3, .08, .025, 'triangle'), 120); } }
+  // vagalumes soltos seguem o Lume
+  (G.followers || []).forEach((c, k) => { c.fly.a += dt * (1.6 + k * .2); const tg = P.p.clone().add(new V3(Math.cos(c.fly.a) * c.fly.r, .5 + Math.sin(c.fly.a * 1.7) * .4, Math.sin(c.fly.a) * c.fly.r)), wp = c.g.position.clone().add(c.c.position); c.c.position.add(tg.sub(wp).multiplyScalar(Math.min(1, dt * 3))); });
+  // sol e céu acompanham o jogador
+  if (G.sun) { G.sun.position.copy(P.p).add(new V3(-30, 45, 25)); G.sun.target.position.copy(P.p); G.sky.position.copy(G.camera.position); G.sunDisc.position.copy(G.camera.position).add(new V3(-30, 45, 25).normalize().multiplyScalar(250)); }
   // NPC próximo
   const near = G.npcs.find(z => z.p.distanceTo(P.p) < z.r + 1); const bt = G.ui.querySelector('.bTalk'), tip = G.ui.querySelector('.tip'); bt.hidden = !near || !!G.dlg; tip.hidden = !near || !!G.dlg; if (near) tip.textContent = 'Falar com ' + near.n + (matchMedia('(pointer: coarse)').matches ? '' : ' (E)');
   G.npcs.forEach(n => { n.g.position.y = n.p.y + Math.sin(t * 2 + n.p.x) * .04; });
@@ -431,11 +425,211 @@ function bossTick(dt) { const B = G.boss, P = G.pl, C = G.C, g = B.g, t = G.t; B
   else if (B.st === 'up') { g.position.y = lerp(g.position.y, gy + 8, dt * 4); if (B.t > .9) { B.st = 'down'; B.t = 0; } }
   else if (B.st === 'down') { g.position.y -= 40 * dt; if (g.position.y <= gy - .6) { g.position.y = gy - .6; B.st = 'idle'; B.slamT = (5.5 + Math.random() * 1.5) / D.spd; sBoom(); G.shake = .6; vib(120);
       const ring = new T.Mesh(new T.TorusGeometry(1, .25, 8, 48), new T.MeshBasicMaterial({ color: '#ff3060', transparent: true, opacity: .8, blending: T.AdditiveBlending })); ring.rotation.x = Math.PI / 2; ring.position.copy(g.position).setY(C.groundY(lo.i, lo.d) + .3); G.scene.add(ring); G.waves = G.waves || []; G.waves.push({ m: ring, r: 1, c: ring.position.clone(), hit: false }); } }
-  // ondas: só pegam quem está no chão
-  if (G.waves) G.waves = G.waves.filter(w => { w.r += 13 * dt; w.m.scale.set(w.r, w.r, 1); w.m.material.opacity = Math.max(0, .8 - w.r / 18); const d = Math.hypot(P.p.x - w.c.x, P.p.z - w.c.z); const low = P.p.y - (G.C.groundY(P.li, locate(G.C, P.p, P.li).d) + 1.05) < 1.1; if (!w.hit && Math.abs(d - w.r) < 1.1 && low) { w.hit = true; hurt(25, w.c); } if (w.r > 18) { G.scene.remove(w.m); return false; } return true; });
-  G.shots = G.shots.filter(s => { s.t += dt; s.m.position.addScaledVector(s.v, dt); if (s.m.position.distanceTo(P.p) < 1) { hurt(15, s.m.position); G.scene.remove(s.m); return false; } if (s.t > 4) { G.scene.remove(s.m); return false; } return true; });
+  bossFx(dt);
   const sc = 1 + Math.sin(t * 3) * .05; B.body.scale.set(sc, 1 / sc, sc); B.body.material.emissive.set(B.hurt > 0 ? '#ffffff' : '#1a0020');
   G.ui.querySelector('.boss .bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; }
 
-window.LUME = { start: d => { G0dif = d; start(d); }, get G() { return G; } };
+function setupCave(G) { const { C, scene, D } = G;
+  // fogueiras (checkpoints)
+  [.02, .34, .69].forEach((u, k) => { const p = place(C, u, k ? (k % 2 ? 4 : -4) : 3.5), g = new T.Group(); const st = new T.Mesh(new T.CylinderGeometry(.5, .7, .5, 10), new T.MeshStandardMaterial({ color: '#4a4060', roughness: .9 })); st.position.y = .25; g.add(st);
+    const f = new T.Sprite(new T.SpriteMaterial({ map: glowTex('120,220,255'), color: '#6fdcff', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); f.scale.set(1.8, 2.4, 1); f.position.y = 1.2; g.add(f); const L = new T.PointLight('#6fdcff', k === 0 ? 1.6 : .3, 12); L.position.y = 1.4; g.add(L);
+    g.position.copy(p); scene.add(g); G.cps.push({ p, g, f, L, on: k === 0, u }); });
+  // cristais da missão (apagados)
+  [[.17, -1, 0], [.27, 1, 5.5], [.47, -1, 0], [.56, 1, 6], [.64, -1, 0]].forEach(([u, sd, up]) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], d = sd * s.w * .5; if (up) up = Math.max(3.2, Math.min(up, C.ceilY(i, d) - C.groundY(i, d) - 3.2)); const p = place(C, u, d, up), g = new T.Group();
+    if (up) { const led = new T.Mesh(new T.CylinderGeometry(1.6, 1, up, 8), new T.MeshStandardMaterial({ color: '#2c2a52', roughness: .95 })); led.position.y = -up / 2; g.add(led); }
+    const m = new T.MeshStandardMaterial({ color: '#555a70', emissive: '#000000', roughness: .3, metalness: .2 }), c = new T.Mesh(new T.OctahedronGeometry(1, 0), m); c.scale.set(.7, 1.8, .7); c.position.y = 1.6; g.add(c);
+    const L = new T.PointLight('#5fe3ff', 0, 16); L.position.y = 2; g.add(L); g.position.copy(p); scene.add(g); G.qc.push({ p: p.clone().setY(p.y + 1.6), g, c, m, L, on: false }); });
+  // portão de pedra com runas
+  { const u = .745, i = Math.round(u * (C.N - 1)), s = C.S[i], g = new T.Group(), w = s.w * 2.2, h = s.H + 2; const wall = new T.Mesh(new T.BoxGeometry(w, h, 1.6), new T.MeshStandardMaterial({ color: '#2a2648', roughness: .9 })); wall.position.y = h / 2 - 1; g.add(wall);
+    const runes = []; for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.RingGeometry(.35, .55, 20), new T.MeshBasicMaterial({ color: '#2a3060', side: T.DoubleSide })); r.position.set((k - 2) * 1.5, 3.2, .85); g.add(r); runes.push(r); }
+    g.position.copy(place(C, u, 0)); g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h }; }
+  // NPCs
+  { const v = makeVovo(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'vovo', n: 'Vovó Cogumelo', g: v, p, r: 3.6 }); }
+  { const t = makeTatu(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); t.rotateY(-Math.PI / 2); scene.add(t); G.npcs.push({ id: 'tito', n: 'Tito, o tatu mineiro', g: t, p, r: 3.4 }); }
+  // inimigos ao longo da caverna
+  [.1, .14, .21, .24, .31, .38, .43, .5, .53, .59, .62, .67].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
+  // chefão
+  { const sh = makeShadow(3.4), crown = new T.Group(); for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.ConeGeometry(.12, .7, 5), new T.MeshStandardMaterial({ color: '#3a0a2a', emissive: '#ff2060', emissiveIntensity: .8 })), a = k / 7 * 6.28; c.position.set(Math.cos(a) * .45, .85, Math.sin(a) * .45); crown.add(c); } sh.g.add(crown);
+    sh.g.position.copy(place(C, .87, 0, 4)); sh.g.visible = false; scene.add(sh.g); G.boss = { ...sh, hp: 34 * D.ehp, max: 34 * D.ehp, st: 'idle', t: 0, slamT: 4, shotT: 6, half: false, li: Math.round(.87 * (C.N - 1)), vy: 0, base: 0 }; }
+  loadModels(G);
+}
+function bossFx(dt) { const P = G.pl;
+  // ondas: só pegam quem está no chão
+  if (G.waves) G.waves = G.waves.filter(w => { w.r += 13 * dt; w.m.scale.set(w.r, w.r, 1); w.m.material.opacity = Math.max(0, .8 - w.r / 18); const d = Math.hypot(P.p.x - w.c.x, P.p.z - w.c.z); const low = P.p.y - (G.C.groundY(P.li, locate(G.C, P.p, P.li).d) + 1.05) < 1.1; if (!w.hit && Math.abs(d - w.r) < 1.1 && low) { w.hit = true; hurt(25, w.c); } if (w.r > 18) { G.scene.remove(w.m); return false; } return true; });
+  G.shots = G.shots.filter(s => { s.t += dt; s.m.position.addScaledVector(s.v, dt); if (s.m.position.distanceTo(P.p) < 1) { hurt(15, s.m.position); G.scene.remove(s.m); return false; } if (s.t > 4) { G.scene.remove(s.m); return false; } return true; });
+}
+/* ================= região 2: a floresta ================= */
+function buildForest(q) {
+  const N = 560, pts = [];
+  for (let i = 0; i <= 12; i++) pts.push(new V3(Math.sin(i * .75) * 22 + Math.sin(i * 1.9) * 6, Math.sin(i * .6) * 5 + Math.sin(i * 1.4) * 1.5, -i * 27));
+  const curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', .5), S = [];
+  for (let i = 0; i < N; i++) { const u = i / (N - 1), p = curve.getPointAt(u), t = curve.getTangentAt(u), r = new V3().crossVectors(t, new V3(0, 1, 0)).normalize();
+    const arena = Math.exp(-Math.pow((u - .86) / .06, 2)), start = Math.exp(-Math.pow(u / .04, 2));
+    const w = 9 + 3 * Math.sin(u * 19) + 1.5 * Math.sin(u * 53) + arena * 14 + start * 3;
+    S.push({ u, p, t, r, w, H: 40, yb: p.y - 3 }); }
+  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return s.yb + .7 * noise(i * .07, d * .25) + Math.max(0, Math.abs(d) - (s.w - 2)) * .45; };
+  const ceilY = (i, d) => groundY(i, d) + 30;
+  const K = 34, R = Math.floor(N / 2), pos = new Float32Array(R * K * 3), col = new Float32Array(R * K * 3), uv = new Float32Array(R * K * 2), idx = [];
+  const cP = new T.Color('#c8a878'), cG = new T.Color('#6f9a4a'), cD = new T.Color('#3f6a34'), tmp = new T.Color();
+  for (let j = 0; j < R; j++) { const i = Math.min(N - 1, j * 2), s = S[i], ext = s.w + 16;
+    for (let k = 0; k < K; k++) { const d = lerp(ext, -ext, k / (K - 1)), y = groundY(i, d), a = Math.abs(d) / s.w;
+      // trilha de terra no meio, grama dos lados, mais escuro no meio das árvores
+      const trail = clamp(1 - Math.abs(d + Math.sin(i * .05) * 1.5) / 3.2, 0, 1); tmp.copy(cG).lerp(cD, clamp((a - 1) * .8, 0, 1)).lerp(cP, trail * .85);
+      const P = s.p.clone().addScaledVector(s.r, d), o = (j * K + k) * 3; pos[o] = P.x; pos[o + 1] = y; pos[o + 2] = P.z; col[o] = tmp.r; col[o + 1] = tmp.g; col[o + 2] = tmp.b; uv[(j * K + k) * 2] = d / 5; uv[(j * K + k) * 2 + 1] = i * .11; }
+    if (j < R - 1) for (let k = 0; k < K - 1; k++) { const a = j * K + k, b = a + 1, c2 = a + K, d2 = b + K; idx.push(a, c2, b, b, c2, d2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide });
+  new T.TextureLoader().load('arte/texturas/floresta/forest_ground_04_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
+  return { S, N, curve, groundY, ceilY, mesh, open: true };
+}
+function envForest(G) { const { scene, q } = G;
+  // céu de fim de tarde (gradiente) + sol
+  const sky = new T.Mesh(new T.SphereGeometry(300, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color('#3d7fd0') }, mid: { value: new T.Color('#f6c58a') }, bot: { value: new T.Color('#8fb59a') } },
+    vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform vec3 top,mid,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(mid,top,pow(clamp(h*1.6,0.,1.),.7)):mix(mid,bot,clamp(-h*4.,0.,1.));gl_FragColor=vec4(c,1.);}' }));
+  scene.add(sky); G.sky = sky; scene.background = new T.Color('#9fc4b0'); scene.fog = new T.FogExp2('#b9cfb0', q === 'low' ? .018 : .012);
+  scene.add(new T.HemisphereLight('#cfe4ff', '#2c4a20', .45));
+  const sun = new T.DirectionalLight('#ffd9a0', 1.15); sun.castShadow = q === 'high' || q === '4k'; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 120; sun.shadow.bias = -.0006;
+  scene.add(sun, sun.target); G.sun = sun;
+  const disc = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,230,170'), color: '#fff0c0', transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending })); disc.scale.set(60, 60, 1); scene.add(disc); G.sunDisc = disc; }
+function grassGeo() { const p = []; for (let b = 0; b < 6; b++) { const a = b / 6 * 6.28 + Math.random(), r = .08, lx = Math.cos(a) * .25, lz = Math.sin(a) * .25, h = .5 + Math.random() * .5, cx = Math.cos(a + 1.57) * r, cz = Math.sin(a + 1.57) * r;
+    p.push(-cx, 0, -cz, cx, 0, cz, lx, h, lz); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; }
+function decorateForest(G) { const { C, scene, q } = G, lite = q === 'low'; let a = 5; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647, m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3(), col = new T.Color();
+  // grama
+  const ng = lite ? 900 : 2600, gm = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, side: T.DoubleSide }), gi = new T.InstancedMesh(grassGeo(), gm, ng);
+  for (let k = 0; k < ng; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * (s.w + 6); if (Math.abs(d) < 2.2 && rnd() < .8) { k--; continue; } const P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) - .05; const z = .8 + rnd() * 1.4;
+    qt.setFromEuler(new T.Euler(0, rnd() * 6.3, 0)); m4.compose(P, qt, sc.set(z, z, z)); gi.setMatrixAt(k, m4); gi.setColorAt(k, col.setHSL(.22 + rnd() * .08, .6, .16 + rnd() * .1)); }
+  scene.add(gi); G.grass = gi;
+  // flores
+  const nf = lite ? 140 : 360, fg = new T.SphereGeometry(.13, 6, 4), fm = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .15, roughness: .6 }), fi = new T.InstancedMesh(fg, fm, nf), fc = ['#ffe25a', '#ff8ac8', '#ffffff', '#b48cff', '#ff9a4a'];
+  for (let k = 0; k < nf; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * (s.w + 3), P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + .35 + rnd() * .25; m4.compose(P, qt.identity(), sc.set(1, .7, 1)); fi.setMatrixAt(k, m4); fi.setColorAt(k, col.set(fc[k % 5])); }
+  scene.add(fi);
+  // arbustos
+  const nb = lite ? 60 : 140, bg = new T.IcosahedronGeometry(1, 1), bm = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .85, flatShading: true }), bi = new T.InstancedMesh(bg, bm, nb);
+  for (let k = 0; k < nb; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() < .5 ? -1 : 1) * (s.w * (.75 + rnd() * .5)), P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + .2; const z = .7 + rnd() * 1.2;
+    qt.setFromEuler(new T.Euler(0, rnd() * 6, 0)); m4.compose(P, qt, sc.set(z * 1.3, z * .8, z * 1.2)); bi.setMatrixAt(k, m4); bi.setColorAt(k, col.setHSL(.26 + rnd() * .07, .5, .22 + rnd() * .1)); }
+  bi.castShadow = !lite; bi.receiveShadow = !lite; scene.add(bi);
+  // troncos caídos
+  const lg = new T.CylinderGeometry(.45, .55, 1, 10); lg.rotateZ(Math.PI / 2); const lm = new T.MeshStandardMaterial({ color: '#6a4a30', roughness: .95 });
+  for (let k = 0; k < 10; k++) { const u = .05 + k * .085 + rnd() * .03, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (k % 2 ? 1 : -1) * s.w * .8, m = new T.Mesh(lg, lm); m.position.copy(s.p).addScaledVector(s.r, d); m.position.y = C.groundY(i, d) + .35; m.scale.set(3 + rnd() * 3, 1, 1); m.rotation.y = rnd() * 3; m.castShadow = !lite; scene.add(m); }
+  // vagalumes soltos voando (partículas)
+  const np = lite ? 160 : 420, pp = new Float32Array(np * 3); for (let k = 0; k < np; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * (s.w + 4), P = s.p.clone().addScaledVector(s.r, d); pp[k * 3] = P.x; pp[k * 3 + 1] = C.groundY(i, d) + .6 + rnd() * 5; pp[k * 3 + 2] = P.z; }
+  const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); G.dust = new T.Points(pg, new T.PointsMaterial({ size: .3, map: glowTex('255,240,140'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: '#ffe680' })); scene.add(G.dust);
+  // raios de sol entre as árvores
+  if (!lite) for (let k = 0; k < 9; k++) { const u = .04 + k * .1 + rnd() * .04, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() - .5) * s.w, cone = new T.Mesh(new T.CylinderGeometry(1.2, 3.2, 22, 16, 1, true), new T.MeshBasicMaterial({ color: '#fff2c0', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    cone.position.copy(s.p).addScaledVector(s.r, d); cone.position.y = C.groundY(i, d) + 10; cone.rotation.set(.35, 0, -.3); scene.add(cone); }
+  // saída: trilha clara no fim
+  const eu = .985, ep = place(C, eu, 0, 3), es = C.S[Math.round(eu * (C.N - 1))], ex = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0 })); ex.position.copy(ep); ex.lookAt(ep.clone().sub(es.t)); scene.add(ex); G.exit = { m: ex, p: ep, open: false };
+  // árvores simples enquanto o modelo baixado carrega (ou se ele falhar)
+  const tg = new T.ConeGeometry(1, 1, 7); tg.translate(0, .5, 0); const trunkG = new T.CylinderGeometry(.12, .18, 1, 6); trunkG.translate(0, .5, 0); const nt = lite ? 70 : 140;
+  const ti = new T.InstancedMesh(tg, new T.MeshStandardMaterial({ color: '#3f7a3a', roughness: .9, flatShading: true }), nt), tt = new T.InstancedMesh(trunkG, new T.MeshStandardMaterial({ color: '#5a3f2a' }), nt);
+  G.treeSpots = []; for (let k = 0; k < (lite ? 150 : 300); k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], side = rnd() < .5 ? -1 : 1, d = side * (s.w + .5 + rnd() * rnd() * 15); const P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) - .2; if (u > .8 && u < .93 && Math.abs(d) < s.w + 2) continue; G.treeSpots.push({ P, h: 7 + rnd() * 8, r: rnd() * 6.3, k: rnd() }); }
+  G.treeSpots.slice(0, nt).forEach((t, k) => { m4.compose(t.P.clone().setY(t.P.y + t.h * .3), qt.setFromEuler(new T.Euler(0, t.r, 0)), sc.set(t.h * .28, t.h * .75, t.h * .28)); ti.setMatrixAt(k, m4); m4.compose(t.P, qt, sc.set(t.h * .6, t.h * .35, t.h * .6)); tt.setMatrixAt(k, m4); });
+  ti.castShadow = tt.castShadow = !lite; scene.add(ti, tt); G.simpleTrees = [ti, tt];
+}
+function loadForestModels(G) { if (!T.GLTFLoader) return; const ld = new T.GLTFLoader(), me = G, U = window.LUME_GLB || {};
+  ld.load(U.arvores || 'arte/modelos/floresta/arvores.glb', g => { if (G !== me || me.stop) return; forestTrees(me, g.scene); }, undefined, () => { });
+  ld.load(U.pedras || 'arte/modelos/caverna/pedras.glb', g => { if (G !== me || me.stop) return; rocks(me, g.scene); }, undefined, () => { }); }
+function forestTrees(G, root) { const { scene, q } = G, lite = q === 'low', parts = {}; root.updateMatrixWorld(true); root.traverse(o => { if (o.isMesh) { const n = (o.name + ' ' + (o.parent && o.parent.name)).toLowerCase(); const k = n.includes('pinheiro') ? 'pinheiro' : n.includes('rosa') ? 'rosa' : 'arvore'; if (!parts[k]) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); parts[k] = { g, m: o.material }; } } });
+  const kinds = Object.keys(parts); if (!kinds.length) return; G.simpleTrees.forEach(m => scene.remove(m));
+  const spots = G.treeSpots.slice(0, lite ? 90 : q === 'mid' ? 150 : 230), by = {}; spots.forEach(t => { const k = t.k < .45 ? 'pinheiro' : t.k < .88 ? 'arvore' : 'rosa'; (by[parts[k] ? k : kinds[0]] = by[parts[k] ? k : kinds[0]] || []).push(t); });
+  const m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3();
+  Object.entries(by).forEach(([k, list]) => { const im = new T.InstancedMesh(parts[k].g, parts[k].m, list.length); list.forEach((t, j) => { const h = t.h * (k === 'pinheiro' ? 1.25 : 1); m4.compose(t.P, qt.setFromEuler(new T.Euler(0, t.r, 0)), sc.set(h, h, h)); im.setMatrixAt(j, m4); }); im.castShadow = !lite; im.receiveShadow = false; scene.add(im); }); }
+
+/* ---------- personagens da floresta ---------- */
+function makeCapivara() { const g = new T.Group(), fur = new T.MeshStandardMaterial({ color: '#6a3e20', roughness: .9 }), dark = new T.MeshStandardMaterial({ color: '#3a2416' });
+  const body = new T.Mesh(new T.SphereGeometry(1, 18, 12), fur); body.scale.set(.95, .8, 1.4); body.position.y = .9; g.add(body);
+  const head = new T.Mesh(new T.BoxGeometry(.8, .75, 1), fur); head.position.set(0, 1.35, 1.35); g.add(head); const nose = new T.Mesh(new T.BoxGeometry(.7, .5, .3), new T.MeshStandardMaterial({ color: '#6a4026' })); nose.position.set(0, 1.25, 1.9); g.add(nose);
+  for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.07, 8, 6), dark); e.position.set(s * .3, 1.5, 1.7); g.add(e); const ear = new T.Mesh(new T.SphereGeometry(.13, 8, 6), fur); ear.position.set(s * .3, 1.8, 1.15); g.add(ear);
+    for (const z of [-.7, .7]) { const l = new T.Mesh(new T.CylinderGeometry(.16, .16, .6, 8), fur); l.position.set(s * .5, .3, z); g.add(l); } }
+  const bird = new T.Mesh(new T.SphereGeometry(.17, 10, 8), new T.MeshStandardMaterial({ color: '#ffd23a', emissive: '#7a5a00', emissiveIntensity: .4 })); bird.position.set(0, 1.9, 1.3); g.add(bird); const bk = new T.Mesh(new T.ConeGeometry(.05, .14, 6), new T.MeshStandardMaterial({ color: '#ff8a2a' })); bk.rotation.x = Math.PI / 2; bk.position.set(0, 1.92, 1.48); g.add(bk);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+function makeJabuti() { const g = new T.Group(), shell = new T.Mesh(new T.SphereGeometry(1.1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: '#5f6a2e', roughness: .7, flatShading: true })); shell.scale.set(1, .8, 1.2); shell.position.y = .35; g.add(shell);
+  const rim = new T.Mesh(new T.TorusGeometry(1.08, .1, 6, 20), new T.MeshStandardMaterial({ color: '#c9a24a' })); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 1.2, 1); rim.position.y = .38; g.add(rim);
+  const skin = new T.MeshStandardMaterial({ color: '#8f8a5a' }), head = new T.Mesh(new T.SphereGeometry(.38, 12, 10), skin); head.position.set(0, .7, 1.45); g.add(head); const neck = new T.Mesh(new T.CylinderGeometry(.2, .25, .5, 8), skin); neck.rotation.x = 1; neck.position.set(0, .5, 1.15); g.add(neck);
+  for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.06, 8, 6), new T.MeshBasicMaterial({ color: '#1a1208' })); e.position.set(s * .17, .8, 1.75); g.add(e); for (const z of [-.7, .7]) { const l = new T.Mesh(new T.CylinderGeometry(.18, .2, .35, 8), skin); l.position.set(s * .8, .17, z); g.add(l); } }
+  const hat = new T.Mesh(new T.CylinderGeometry(.5, .55, .08, 16), new T.MeshStandardMaterial({ color: '#e6c870' })), top = new T.Mesh(new T.CylinderGeometry(.24, .28, .25, 14), hat.material); hat.position.set(0, 1.05, 1.45); top.position.set(0, 1.2, 1.45); g.add(hat, top);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+function makeCurupira(real = true) { const g = new T.Group(), skin = new T.MeshStandardMaterial({ color: '#8a4a26', roughness: .7, emissive: '#000000', emissiveIntensity: 1 }), leaf = new T.MeshStandardMaterial({ color: '#3f8a2a', roughness: .8, flatShading: true });
+  for (const s of [-1, 1]) { const leg = new T.Mesh(new T.CylinderGeometry(.13, .16, 1.1, 8), skin); leg.position.set(s * .25, .55, 0); g.add(leg);
+    // os pés virados para trás (só no Curupira de verdade)
+    const foot = new T.Mesh(new T.BoxGeometry(.24, .14, .55), skin); foot.position.set(s * .25, .07, real ? -.2 : .2); g.add(foot);
+    const arm = new T.Mesh(new T.CylinderGeometry(.09, .11, 1, 8), skin); arm.position.set(s * .55, 1.55, 0); arm.rotation.z = s * .35; g.add(arm); }
+  const torso = new T.Mesh(new T.CylinderGeometry(.33, .28, .9, 10), skin); torso.position.y = 1.55; g.add(torso);
+  const skirt = new T.Mesh(new T.ConeGeometry(.6, .6, 9, 1, true), leaf); skirt.position.y = 1.05; g.add(skirt);
+  const head = new T.Mesh(new T.SphereGeometry(.36, 14, 10), skin); head.position.y = 2.25; g.add(head);
+  const eyeM = new T.MeshBasicMaterial({ color: '#ffe066' }); for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.06, 8, 6), eyeM); e.position.set(s * .13, 2.3, .31); g.add(e); }
+  const hairM = new T.MeshStandardMaterial({ color: '#c02a00', emissive: '#ff3a00', emissiveIntensity: 1, roughness: .5 }), hair = new T.Group(); for (let k = 0; k < 11; k++) { const c = new T.Mesh(new T.ConeGeometry(.13, .7 + Math.random() * .35, 6), hairM), a = k / 11 * 6.28; c.position.set(Math.cos(a) * .22, 2.6, Math.sin(a) * .22 - .05); c.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); hair.add(c); } g.add(hair);
+  const L = new T.PointLight('#ff7a30', real ? .9 : .4, 12, 2); L.position.set(0, 3.6, 1.2); g.add(L);
+  g.scale.setScalar(1.6); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return { g, body: torso, skin, hair, hairM }; }
+
+/* ---------- montagem da floresta ---------- */
+function setupForest(G) { const { C, scene, D } = G;
+  [.02, .34, .69].forEach((u, k) => { const p = place(C, u, k ? (k % 2 ? 4 : -4) : 3.5), g = new T.Group(); const st = new T.Mesh(new T.CylinderGeometry(.5, .7, .5, 10), new T.MeshStandardMaterial({ color: '#6a5a48', roughness: .9 })); st.position.y = .25; g.add(st);
+    const f = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,180,90'), color: '#ffb060', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); f.scale.set(1.8, 2.4, 1); f.position.y = 1.2; g.add(f); const L = new T.PointLight('#ffa050', k === 0 ? 1.6 : .3, 12); L.position.y = 1.4; g.add(L);
+    g.position.copy(p); scene.add(g); G.cps.push({ p, g, f, L, on: k === 0, u }); });
+  // gaiolas de espinhos com vagalumes presos (algumas no alto, precisa voar)
+  const vine = new T.MeshStandardMaterial({ color: '#2c3a1a', roughness: .8 }), thorn = new T.MeshStandardMaterial({ color: '#4a2a1a' });
+  [[.15, -1, 0], [.26, 1, 6], [.45, -1, 0], [.55, 1, 7], [.63, -1, 4]].forEach(([u, sd, up]) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], d = sd * s.w * .55, p = place(C, u, d, up), g = new T.Group();
+    if (up) { const trunk = new T.Mesh(new T.CylinderGeometry(.7, 1, up + 1.6, 9), new T.MeshStandardMaterial({ color: '#5a3f2a', roughness: .95 })); trunk.position.y = (up + 1.6) / 2 - up - .2; g.add(trunk); const pad = new T.Mesh(new T.CylinderGeometry(1.8, 1.4, .3, 12), new T.MeshStandardMaterial({ color: '#4f7a34' })); pad.position.y = .05; g.add(pad); }
+    const cage = new T.Group(); for (let k = 0; k < 4; k++) { const r = new T.Mesh(new T.TorusGeometry(.9, .08, 6, 18), vine); r.rotation.y = k * Math.PI / 4; cage.add(r); } for (let k = 0; k < 14; k++) { const t = new T.Mesh(new T.ConeGeometry(.07, .35, 5), thorn), a = Math.random() * 6.28, b = Math.random() * 3.1; t.position.set(Math.sin(b) * Math.cos(a) * .95, Math.cos(b) * .95, Math.sin(b) * Math.sin(a) * .95); t.lookAt(t.position.clone().multiplyScalar(2)); t.rotateX(Math.PI / 2); cage.add(t); }
+    cage.position.y = 1.6; g.add(cage);
+    const m = new T.MeshStandardMaterial({ color: '#7a6a30', emissive: '#ffd040', emissiveIntensity: .25 }), c = new T.Mesh(new T.SphereGeometry(.22, 12, 10), m); c.position.y = 1.6; g.add(c);
+    const L = new T.PointLight('#ffd060', .25, 6); L.position.y = 1.6; g.add(L); g.position.copy(p); scene.add(g); G.qc.push({ p: p.clone().setY(p.y + 1.6), g, c, m, L, cage, on: false }); });
+  // parede de espinhos no fim da trilha
+  { const u = .745, i = Math.round(u * (C.N - 1)), s = C.S[i], g = new T.Group(), w = s.w * 2.2, h = 9; const wall = new T.Group();
+    for (let k = 0; k < 34; k++) { const r = new T.Mesh(new T.TorusGeometry(1 + Math.random() * 1.6, .18, 6, 14), vine); r.position.set((Math.random() - .5) * w, Math.random() * h, (Math.random() - .5) * .8); r.rotation.set(Math.random() * 3, Math.random() * 3, 0); wall.add(r); }
+    for (let k = 0; k < 70; k++) { const t = new T.Mesh(new T.ConeGeometry(.12, .7, 5), thorn); t.position.set((Math.random() - .5) * w, Math.random() * h, (Math.random() - .5) * 1.4); t.rotation.set(Math.random() * 6, 0, Math.random() * 6); wall.add(t); }
+    const back = new T.Mesh(new T.BoxGeometry(w, h, .4), new T.MeshStandardMaterial({ color: '#1f2a14', roughness: 1 })); back.position.y = h / 2; wall.add(back); g.add(wall);
+    const runes = []; for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.SphereGeometry(.4, 10, 8), new T.MeshBasicMaterial({ color: '#3a3a20' })); r.position.set((k - 2) * 1.5, 3.4, .7); g.add(r); runes.push(r); }
+    g.position.copy(place(C, u, 0)); g.position.y -= .5; g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h }; }
+  { const v = makeCapivara(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'capi', n: 'Dona Capivara', g: v, p, r: 3.8 }); }
+  { const t = makeJabuti(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); scene.add(t); G.npcs.push({ id: 'jabu', n: 'Seu Jabuti', g: t, p, r: 3.4 }); }
+  [.09, .13, .19, .23, .3, .37, .41, .49, .52, .58, .61, .66, .7].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3, null, 'espinho'));
+  { const cu = makeCurupira(true); cu.g.position.copy(place(C, .87, 0)); cu.g.visible = false; scene.add(cu.g); G.boss = { ...cu, hp: 38 * D.ehp, max: 38 * D.ehp, st: 'run', t: 0, slamT: 6, shotT: 4, dashT: 3, half: false, li: Math.round(.87 * (C.N - 1)), ang: 0 }; G.clones = []; }
+  loadForestModels(G);
+}
+function freeFirefly(c) { c.g.remove(c.cage); burst(c.p, '#ffe060', 36); c.m.color.set('#fff2a0'); c.m.emissive.set('#ffd040'); c.m.emissiveIntensity = 2.2; c.L.intensity = 2; c.fly = { a: Math.random() * 6.28, r: 1.4 + Math.random() * .8 }; G.followers = (G.followers || []).concat(c); }
+function curupiraTick(dt) { const B = G.boss, P = G.pl, C = G.C, g = B.g, t = G.t, D = G.D; B.t += dt; B.slamT -= dt; B.shotT -= dt; B.dashT -= dt; B.hurt = (B.hurt || 0) - dt;
+  const lo = confine(C, g.position, 1.5, B.li); B.li = lo.i; const gy = C.groundY(lo.i, lo.d);
+  B.hairM.emissiveIntensity = .9 + Math.sin(t * 17) * .25 + Math.sin(t * 11) * .15; B.hair.rotation.y += dt * .8;
+  if (B.st === 'run') { B.ang += dt * 1.1 * D.spd; const tgt = P.p.clone().add(new V3(Math.cos(B.ang) * 8, 0, Math.sin(B.ang) * 8)), dir = tgt.sub(g.position).setY(0), l = dir.length(); if (l > .2) { dir.normalize(); g.position.addScaledVector(dir, Math.min(l, 9 * D.spd * dt)); g.rotation.y = Math.atan2(dir.x, dir.z); }
+    g.position.y = lerp(g.position.y, gy, dt * 10); stepPrints(B, dt);
+    if (B.dashT <= 0) { B.st = 'dash'; B.t = 0; B.dir = P.p.clone().sub(g.position).setY(0).normalize(); tone(500, 200, .4, .15, 'sawtooth'); }
+    else if (B.slamT <= 0) { B.st = 'up'; B.t = 0; tone(150, 500, .7, .18, 'triangle'); }
+    else if (B.shotT <= 0) { B.shotT = 5 / D.spd; for (let k = -2; k <= 2; k++) { const o = new T.Mesh(new T.ConeGeometry(.18, .6, 6), new T.MeshBasicMaterial({ color: '#7aff5a' })), d2 = P.p.clone().sub(g.position).normalize().applyAxisAngle(new V3(0, 1, 0), k * .22); o.position.copy(g.position).add(new V3(0, 3, 0)); o.lookAt(o.position.clone().add(d2)); o.rotateX(Math.PI / 2); G.scene.add(o); G.shots.push({ m: o, v: d2.multiplyScalar(11 * D.spd), t: 0 }); } tone(700, 300, .25, .1, 'square'); } }
+  else if (B.st === 'dash') { g.position.addScaledVector(B.dir, 22 * D.spd * dt); g.rotation.y = Math.atan2(B.dir.x, B.dir.z); g.position.y = gy; stepPrints(B, dt * 3); if (B.t > .6) { B.st = 'run'; B.dashT = (3.5 + Math.random() * 2) / D.spd; } }
+  else if (B.st === 'up') { g.position.y = lerp(g.position.y, gy + 7, dt * 5); if (B.t > .8) { B.st = 'down'; B.t = 0; } }
+  else if (B.st === 'down') { g.position.y -= 38 * dt; if (g.position.y <= gy) { g.position.y = gy; B.st = 'run'; B.slamT = (7 + Math.random() * 2) / D.spd; sBoom(); G.shake = .5; vib(100);
+      const ring = new T.Mesh(new T.TorusGeometry(1, .3, 6, 40), new T.MeshBasicMaterial({ color: '#6aff4a', transparent: true, opacity: .8, blending: T.AdditiveBlending })); ring.rotation.x = Math.PI / 2; ring.position.copy(g.position).setY(gy + .3); G.scene.add(ring); G.waves = G.waves || []; G.waves.push({ m: ring, r: 1, c: ring.position.clone(), hit: false }); } }
+  if (P.p.distanceTo(g.position.clone().setY(g.position.y + 2)) < 2.6 && (B.cd = (B.cd || 0) - dt) <= 0) { B.cd = 1; hurt(16, g.position); }
+  // cópias (ilusões) depois da metade da vida
+  if (B.half) { B.cloneT = (B.cloneT || 0) - dt; if (B.cloneT <= 0 && G.clones.length < 2) { B.cloneT = 9; const c = makeCurupira(false); c.g.position.copy(g.position); G.scene.add(c.g); G.clones.push({ ...c, ang: B.ang + (G.clones.length ? 2.1 : -2.1), alive: true }); burst(g.position, '#ff8a30', 20); } }
+  G.clones = G.clones.filter(c => { if (!c.alive) return false; c.ang += dt * 1.1 * D.spd; const tgt = P.p.clone().add(new V3(Math.cos(c.ang) * 8, 0, Math.sin(c.ang) * 8)), dir = tgt.sub(c.g.position).setY(0), l = dir.length(); if (l > .2) { dir.normalize(); c.g.position.addScaledVector(dir, Math.min(l, 9 * D.spd * dt)); c.g.rotation.y = Math.atan2(dir.x, dir.z); } const lc = locate(C, c.g.position, B.li); c.g.position.y = C.groundY(lc.i, lc.d); c.hairM.emissiveIntensity = B.hairM.emissiveIntensity; return true; });
+  bossFx(dt); const k = B.hurt > 0 ? 1 : 0; B.skin.emissive.setRGB(k, k, k); G.ui.querySelector('.boss .bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; }
+function stepPrints(B, dt) { B.pt = (B.pt || 0) - dt; if (B.pt > 0) return; B.pt = .22; const g = B.g, f = new T.Mesh(new T.PlaneGeometry(.35, .7), new T.MeshBasicMaterial({ color: '#ff7a20', transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false }));
+  f.rotation.x = -Math.PI / 2; f.rotation.z = -g.rotation.y + Math.PI; f.position.copy(g.position); f.position.y += .08; G.scene.add(f); G.fx.push({ m: f, t: 0, T: 2.5, r: 0, print: true }); }
+function curupiraHit(P, R) { // acertar uma cópia faz ela sumir
+  let hitClone = false; G.clones.forEach(c => { if (c.alive && c.g.position.distanceTo(P.p) < R + 2) { c.alive = false; G.scene.remove(c.g); burst(c.g.position.clone().setY(c.g.position.y + 2), '#7aff5a', 30); hitClone = true; } });
+  if (hitClone) { tone(900, 1500, .3, .1, 'triangle'); msg('Era uma ilusão!', 'O de verdade tem os pés virados para trás', 1600); } }
+
+/* ================= regiões ================= */
+function envCave(G) { const { scene, q } = G; scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022); scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4)); }
+const REG = {
+  cave: { name: 'Caverna de Cristal', build: buildCave, env: envCave, decorate, setup: setupCave, first: 'vovo', tick: bossTick, rockTint: '#9a94c8', runeOn: '#7ff0ff',
+    light: c => { lit(c); c.L.intensity = 2.5; burst(c.p, '#9ff3ff', 40); }, itemMsg: n => 'Cristal aceso! ' + n + '/5', allMsg: ['O portão se abriu!', 'Siga até o fundo da caverna'],
+    quest: () => G.lit >= 5 ? 'Atravesse o portão e enfrente o Rei das Sombras' : G.quest === 0 ? 'Fale com a Vovó Cogumelo' : 'Acenda os cristais apagados: ' + G.lit + '/5',
+    talkKey: id => { if (id === 'vovo') { const k = G.quest === 0 ? 'vovo0' : G.lit >= 5 ? 'vovo2' : 'vovo1'; if (G.quest === 0) G.quest = 1; return k; } return G.bossDead ? 'tito2' : G.lit >= 5 ? 'tito1' : 'tito0'; },
+    bossName: 'REI DAS SOMBRAS', bossIntro: ['REI DAS SOMBRAS', 'Quando ele pular, voe!'], bossDown: ['Rei das Sombras derrotado!', 'Pegue o fragmento de luz'],
+    onHalf: B => { msg('O Rei está furioso!', 'Mais sombras apareceram', 1800); spawnShadow(0, 0, B.g.position.clone().addScaledVector(G.C.S[B.li].r, 5)); spawnShadow(0, 0, B.g.position.clone().addScaledVector(G.C.S[B.li].r, -5)); },
+    done: ['Caverna de Cristal concluída!', 'Você acendeu a caverna e derrotou o Rei das Sombras. Lá fora, a Floresta espera por você!'], next: 'forest' },
+  forest: { name: 'Floresta dos Vagalumes', build: buildForest, env: envForest, decorate: decorateForest, setup: setupForest, first: 'capi', tick: curupiraTick, rockTint: '#b8b2a4', runeOn: '#ffd23a',
+    light: freeFirefly, itemMsg: n => 'Vagalume livre! ' + n + '/5', allMsg: ['A parede de espinhos murchou!', 'Siga a trilha até a clareira'],
+    quest: () => G.lit >= 5 ? 'Atravesse os espinhos e acalme o Curupira' : G.quest === 0 ? 'Fale com a Dona Capivara' : 'Solte os vagalumes presos: ' + G.lit + '/5',
+    talkKey: id => { if (id === 'capi') { const k = G.quest === 0 ? 'capi0' : G.lit >= 5 ? 'capi2' : 'capi1'; if (G.quest === 0) G.quest = 1; return k; } return G.bossDead ? 'jabu2' : G.lit >= 5 ? 'jabu1' : 'jabu0'; },
+    bossName: 'CURUPIRA', bossIntro: ['CURUPIRA', 'O guardião da floresta está furioso!'], bossDown: ['O Curupira se acalmou!', 'Ele deixou um fragmento de luz'],
+    onHalf: B => { msg('O Curupira se multiplicou!', 'Ache o que tem os pés virados para trás', 2400); B.cloneT = 0; }, onAttack: curupiraHit,
+    done: ['Floresta dos Vagalumes concluída!', 'Você soltou os vagalumes e acalmou o Curupira. A próxima região, a Vila, está chegando!'] } };
+window.LUME = { start: (d, reg) => { G0dif = d; if (!reg) { let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } reg = s.cave ? 'forest' : 'cave'; } start(d, reg); }, get G() { return G; } };
 })();

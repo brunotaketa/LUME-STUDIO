@@ -16,10 +16,18 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
   - Fogueiras de checkpoint, portão de runas, chefão Rei das Sombras (pulo com onda, bolas de sombra, chama ajudantes)
   - Dificuldade muda vida, dano, velocidade dos inimigos e onde você volta ao apagar
   - Modelos 3D baixados: pedras estilizadas (OndyRen, CC BY) e cristal de pedra (GenEugene, CC BY-NC) convertidos de .usdz para .glb em arte/modelos/caverna
+  - Chão e paredes com textura montada a partir das pedras baixadas, e cristais saindo das paredes
   - Controles de toque (joystick, Voar, Luz, Falar) e teclado (WASD, Espaço, J, E)
 
+- **Região 2: Floresta dos Vagalumes**
+  - Trilha com as árvores baixadas (pinheiro, árvore e árvore rosa), grama, flores, arbustos, troncos e raios de sol
+  - Céu de fim de tarde com sol e sombras
+  - Dona Capivara (missão: soltar 5 vagalumes presos em gaiolas de espinhos) e Seu Jabuti
+  - Sombras-espinho, parede de espinhos e o chefão Curupira: corre em volta, avança deixando pegadas de fogo, joga espinhos, pula e faz as raízes subirem, e cria cópias (o verdadeiro tem os pés virados para trás)
+  - Depois da caverna, o botão "Ir para a Floresta" e o "Continuar" do menu levam até ela
+
 ## Próximos passos
-- Próximas regiões: floresta (Curupira), vila, pântano (Iara), neve, vulcão (Boitatá)
+- Próximas regiões: vila, pântano (Iara), neve, vulcão (Boitatá)
 - Clima: chuva, sol, estações e todas as horas do dia
 
 Para jogar no navegador, abra o index.html ou ative o GitHub Pages (Settings > Pages > branch main).
