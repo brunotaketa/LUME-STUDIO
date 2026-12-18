@@ -1,0 +1,6 @@
+# Créditos dos modelos de natureza. Um crédito por linha; linhas que começam com # não aparecem no jogo.
+# Para completar: apague o # do começo da linha e troque o que está entre [ ] pelo nome do criador e pela licença.
+Árvores: "Tree low poly lowpoly" por 00amza (Sketchfab), licença CC BY 4.0. Modificado: juntado em arte/natureza/natureza.glb.
+Bordo: "Maple tree" por atrodler (Sketchfab), licença CC BY 4.0. Modificado: menos folhas e tronco simplificado.
+Trevos: "Clovers - Plants / Foliage" por Studio Lab (Sketchfab), licença CC BY 4.0. Modificado: versão mais leve.
+Tronco: "Stylized log and plants" por Cyril43 (Sketchfab), licença CC BY 4.0. Modificado: tronco simplificado, sem o chão.

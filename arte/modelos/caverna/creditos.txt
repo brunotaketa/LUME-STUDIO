@@ -1,0 +1,12 @@
+Modelos da Caverna de Cristal (convertidos de .usdz para .glb a partir de models/rocks)
+
+pedras.glb  - "70 Stylized Rocks" por OndyRen (https://sketchfab.com/saurondra)
+              Licença CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+cristal.glb - "Crystal stone rock" por GenEugene (https://sketchfab.com/)
+              Licença CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
+              ATENÇÃO: NC = não comercial. Antes de vender o jogo ou colocar anúncios
+              na Play Store, troque este modelo por um com licença comercial.
+
+Texturas do chão (arte/texturas/caverna/chao_pedras_*.jpg) - montadas com as pedras
+recortadas das texturas do "70 Stylized Rocks" de OndyRen (CC BY 4.0).
