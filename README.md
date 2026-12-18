@@ -13,4 +13,4 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
 - Mundo 3D jogável: regiões, inimigos, chefões, missões
 - Clima: chuva, sol, estações e todas as horas do dia
 
-Para jogar no navegador, abra o  ou ative o GitHub Pages (Settings > Pages > branch main).
+Para jogar no navegador, abra o index.html ou ative o GitHub Pages (Settings > Pages > branch main).
