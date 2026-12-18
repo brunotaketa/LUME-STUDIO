@@ -166,7 +166,18 @@ function rocks(G, root) { const { C, scene, q } = G, lite = q === 'low', meshes 
     for (let k = 0; k < per * 3 && n < per; k++) { const u = .01 + rnd() * .97, i = Math.round(u * (C.N - 1)), s = C.S[i], side = rnd() < .5 ? -1 : 1, d = side * s.w * (.62 + rnd() * .38), P = s.p.clone().addScaledVector(s.r, d);
       P.y = C.groundY(i, d) - .25; if (avoid.some(v => Math.hypot(v.x - P.x, v.z - P.z) < 3.5)) continue; if (G.gate && Math.abs(i - G.gate.i) < 4) continue;
       const z = .7 + rnd() * rnd() * 3.2 * (Math.abs(d) / s.w); qt.setFromEuler(new T.Euler((rnd() - .5) * .3, rnd() * 6.3, (rnd() - .5) * .3)); sc.set(z * (.8 + rnd() * .5), z * (.6 + rnd() * .6), z * (.8 + rnd() * .5)); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); }
+    im.count = n; im.castShadow = im.receiveShadow = !lite; scene.add(im); });
+  // pedras do chão: pedrinhas no caminho todo + pedras médias no meio (com colisão)
+  const nP = lite ? 260 : 600, perP = Math.ceil(nP / meshes.length), nM = lite ? 40 : 60, perM = Math.ceil(nM / meshes.length); G.cols = G.cols || [];
+  meshes.forEach(({ g, m }, j) => { const im = new T.InstancedMesh(g, m, perP + perM); let n = 0;
+    for (let k = 0; k < perP; k++) { const u = .005 + rnd() * .985, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * s.w * .75, P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) - .06;
+      const z = .12 + rnd() * rnd() * .45; qt.setFromEuler(new T.Euler(rnd() * .6, rnd() * 6.3, rnd() * .6)); sc.set(z * (.8 + rnd() * .6), z * (.4 + rnd() * .4), z * (.8 + rnd() * .6)); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); }
+    for (let k = 0, t = 0; k < perM && t < perM * 6; t++) { const u = .05 + rnd() * .9, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * s.w * .55, P = s.p.clone().addScaledVector(s.r, d);
+      if (avoid.some(v => Math.hypot(v.x - P.x, v.z - P.z) < 5)) continue; if (G.gate && Math.abs(i - G.gate.i) < 8) continue; if (u > .8 && u < .93) continue; if (G.lake && Math.hypot(G.lake.position.x - P.x, G.lake.position.z - P.z) < s.w * .8) continue;
+      P.y = C.groundY(i, d) - .15; const z = .9 + rnd() * 1.1, h = z * (.5 + rnd() * .5); qt.setFromEuler(new T.Euler((rnd() - .5) * .2, rnd() * 6.3, (rnd() - .5) * .2)); sc.set(z, h, z); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); k++;
+      G.cols.push({ x: P.x, z: P.z, r: z * .42, top: P.y + h * .9 }); }
     im.count = n; im.castShadow = im.receiveShadow = !lite; scene.add(im); }); }
+function rockPush(p, rad, footY) { if (!G.cols) return; for (const c of G.cols) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4 && footY < c.top) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } } }
 function crystalModel(G, root) { const { C, scene } = G; let base = null; root.traverse(o => { if (o.isMesh && !base) base = o; }); if (!base) return;
   const g = base.geometry.clone(); root.updateMatrixWorld(true); g.applyMatrix4(base.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new V3()), sz = b.getSize(new V3()); g.translate(-c.x, -b.min.y, -c.z); g.scale(1 / sz.y, 1 / sz.y, 1 / sz.y); if (!g.attributes.normal) g.computeVertexNormals();
   const m0 = base.material; const mk = () => { const m = m0.clone(); m.emissive = new T.Color('#000000'); m.emissiveIntensity = 1; m.color = new T.Color('#6a6e88'); return m; };
@@ -349,7 +360,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   if (fly && !G.dlg && !G.dead) { if (P.gnd || P.coyote > 0) { P.v.y = 8.5; P.gnd = false; P.coyote = 0; sJump(); P.flyHold = .25; } else if (P.flyHold > 0) P.flyHold -= dt; else if (P.en > 0) { P.v.y = lerp(P.v.y, 4.2, Math.min(1, 6 * dt)); P.en = Math.max(0, P.en - 26 * dt); } else P.v.y = Math.max(P.v.y, -2.2); }
   else P.flyHold = 0;
   P.v.y -= (fly && P.v.y < 0 ? 9 : 22) * dt; P.p.addScaledVector(P.v, dt);
-  const lo = confine(C, P.p, .4, P.li); P.li = lo.i; const g2 = C.groundY(lo.i, lo.d) + 1.05, cy = C.ceilY(lo.i, lo.d) - .6;
+  rockPush(P.p, .4, P.p.y - 1.05); const lo = confine(C, P.p, .4, P.li); P.li = lo.i; const g2 = C.groundY(lo.i, lo.d) + 1.05, cy = C.ceilY(lo.i, lo.d) - .6;
   if (P.p.y <= g2) { P.p.y = g2; if (P.v.y < -10) G.shake = .15; P.v.y = Math.max(0, P.v.y); P.gnd = true; P.coyote = .12; P.en = Math.min(100, P.en + 35 * dt); } else { P.gnd = false; P.coyote -= dt; } if (P.p.y > cy) { P.p.y = cy; P.v.y = Math.min(0, P.v.y); }
   // portão
   const gt = G.gate; if (gt.opening && gt.open < 1) { gt.open = Math.min(1, gt.open + dt * .35); gt.g.position.y = gt.y0 - gt.open * (gt.h + .5); G.shake = Math.max(G.shake || 0, .08); if (gt.open >= 1) { gt.g.visible = false; } }
@@ -364,7 +375,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   // checkpoints
   G.cps.forEach((c, k) => { c.f.scale.y = 2.2 + Math.sin(t * 9 + k) * .25; if (!c.on && c.p.distanceTo(P.p) < 3.2) { c.on = true; G.cp = k; c.L.intensity = 1.6; P.hp = P.max; sChime(5); msg('Fogueira acesa', 'Sua luz foi restaurada', 1800); } else if (c.on && c.p.distanceTo(P.p) < 3) { P.hp = Math.min(P.max, P.hp + 30 * dt); if (k > G.cp) G.cp = k; } });
   // inimigos
-  for (const e of G.enemies) { if (e.dead) continue; e.t += dt; e.cd -= dt; e.wob += dt * 3; const lo2 = confine(C, e.p, .8, e.li); e.li = lo2.i; const gyE = C.groundY(lo2.i, lo2.d) + 1.1; const dist = e.p.distanceTo(P.p), sp = 3.4 * G.D.spd;
+  for (const e of G.enemies) { if (e.dead) continue; e.t += dt; e.cd -= dt; e.wob += dt * 3; rockPush(e.p, .7, e.p.y - 1.1); const lo2 = confine(C, e.p, .8, e.li); e.li = lo2.i; const gyE = C.groundY(lo2.i, lo2.d) + 1.1; const dist = e.p.distanceTo(P.p), sp = 3.4 * G.D.spd;
     if (dist < 13 && !G.dead && Math.abs(P.li - e.li) < 60) { const dir = P.p.clone().sub(e.p).setY(0).normalize(); e.p.addScaledVector(dir, sp * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); if (dist < 1.7 && e.cd <= 0) { e.cd = 1.2; hurt(12, e.p); } }
     else { const h = e.home.clone().add(new V3(Math.sin(e.t * .5) * 3, 0, Math.cos(e.t * .4) * 3)), dir = h.sub(e.p).setY(0); if (dir.length() > .3) { dir.normalize(); e.p.addScaledVector(dir, sp * .4 * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); } }
     if (e.kb) { e.p.addScaledVector(e.kb, dt); e.kb.multiplyScalar(Math.pow(.02, dt)); if (e.kb.length() < .1) e.kb = null; }
