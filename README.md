@@ -15,6 +15,7 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
   - NPCs: Vovó Cogumelo (missão: acender 5 cristais apagados) e Tito, o tatu mineiro
   - Fogueiras de checkpoint, portão de runas, chefão Rei das Sombras (pulo com onda, bolas de sombra, chama ajudantes)
   - Dificuldade muda vida, dano, velocidade dos inimigos e onde você volta ao apagar
+  - Modelos 3D baixados: pedras estilizadas (OndyRen, CC BY) e cristal de pedra (GenEugene, CC BY-NC) convertidos de .usdz para .glb em arte/modelos/caverna
   - Controles de toque (joystick, Voar, Luz, Falar) e teclado (WASD, Espaço, J, E)
 
 ## Próximos passos

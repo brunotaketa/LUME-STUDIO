@@ -154,6 +154,29 @@ function decorate(G) { const { C, scene, q } = G, lite = q === 'low', rnd = (() 
   const eu = .985, ep = place(C, eu, 0, 3); const ex = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0 })); const es = C.S[Math.round(eu * (C.N - 1))]; ex.position.copy(ep); ex.lookAt(ep.clone().sub(es.t)); scene.add(ex); G.exit = { m: ex, p: ep, open: false };
 }
 
+/* ================= modelos 3D baixados (pedras e cristal) ================= */
+function loadModels(G) { if (!T.GLTFLoader) return; const ld = new T.GLTFLoader(), me = G;
+  ld.load('arte/modelos/caverna/pedras.glb', g => { if (G !== me || me.stop) return; rocks(me, g.scene); }, undefined, () => { });
+  ld.load('arte/modelos/caverna/cristal.glb', g => { if (G !== me || me.stop) return; crystalModel(me, g.scene); }, undefined, () => { }); }
+function rocks(G, root) { const { C, scene, q } = G, lite = q === 'low', meshes = []; let a = 11; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new V3()), sz = b.getSize(new V3()), k = 1 / Math.max(sz.x, sz.y, sz.z);
+    g.translate(-c.x, -b.min.y, -c.z); g.scale(k, k, k); if (!g.attributes.normal) g.computeVertexNormals(); const m = o.material.clone(); m.color = new T.Color('#9a94c8'); m.roughness = .9; m.metalness = 0; meshes.push({ g, m }); });
+  if (!meshes.length) return; const avoid = [...G.cps.map(c => c.p), ...G.qc.map(c => c.p), ...G.npcs.map(n => n.p)], total = lite ? 70 : 170, per = Math.ceil(total / meshes.length), m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3();
+  meshes.forEach(({ g, m }) => { const im = new T.InstancedMesh(g, m, per); let n = 0;
+    for (let k = 0; k < per * 3 && n < per; k++) { const u = .01 + rnd() * .97, i = Math.round(u * (C.N - 1)), s = C.S[i], side = rnd() < .5 ? -1 : 1, d = side * s.w * (.62 + rnd() * .38), P = s.p.clone().addScaledVector(s.r, d);
+      P.y = C.groundY(i, d) - .25; if (avoid.some(v => Math.hypot(v.x - P.x, v.z - P.z) < 3.5)) continue; if (G.gate && Math.abs(i - G.gate.i) < 4) continue;
+      const z = .7 + rnd() * rnd() * 3.2 * (Math.abs(d) / s.w); qt.setFromEuler(new T.Euler((rnd() - .5) * .3, rnd() * 6.3, (rnd() - .5) * .3)); sc.set(z * (.8 + rnd() * .5), z * (.6 + rnd() * .6), z * (.8 + rnd() * .5)); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); }
+    im.count = n; im.castShadow = im.receiveShadow = !lite; scene.add(im); }); }
+function crystalModel(G, root) { const { C, scene } = G; let base = null; root.traverse(o => { if (o.isMesh && !base) base = o; }); if (!base) return;
+  const g = base.geometry.clone(); root.updateMatrixWorld(true); g.applyMatrix4(base.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new V3()), sz = b.getSize(new V3()); g.translate(-c.x, -b.min.y, -c.z); g.scale(1 / sz.y, 1 / sz.y, 1 / sz.y); if (!g.attributes.normal) g.computeVertexNormals();
+  const m0 = base.material; const mk = () => { const m = m0.clone(); m.emissive = new T.Color('#000000'); m.emissiveIntensity = 1; m.color = new T.Color('#6a6e88'); return m; };
+  // os 5 cristais da missão viram o modelo
+  G.qc.forEach(q => { const m = mk(), mesh = new T.Mesh(g, m); mesh.scale.setScalar(3.4); mesh.castShadow = G.q !== 'low'; q.g.add(mesh); q.c.visible = false; q.m = m; if (q.on) lit(q); });
+  // cristais gigantes em volta da arena do chefão e da entrada
+  const pos = [[.8, -.8], [.83, .85], [.88, -.9], [.91, .85], [.86, .95], [.06, .8], [.42, -.8]]; pos.forEach(([u, k], j) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], m = m0.clone(), col = ['#b47cff', '#5fe3ff', '#ff7ad9'][j % 3];
+    m.emissive = new T.Color(col); m.emissiveIntensity = .9; m.color = new T.Color(col).multiplyScalar(.4); const mesh = new T.Mesh(g, m), d = k * s.w * .85; mesh.position.copy(place(C, u, d)).setY(C.groundY(i, d) - .4); mesh.scale.setScalar(5 + (j % 3) * 1.5); mesh.rotation.set((Math.random() - .5) * .4, Math.random() * 6, -Math.sign(k) * .25); scene.add(mesh); G.crys.push(m); }); }
+function lit(c) { c.m.color.set('#bff8ff'); c.m.emissive.set('#5fe3ff'); c.m.emissiveIntensity = 1.6; }
+
 /* ================= o Lume ================= */
 function buildLume() { const g = new T.Group(), gold = new T.MeshStandardMaterial({ color: '#e0c27a', metalness: .85, roughness: .3 });
   const ring = new T.Mesh(new T.TorusGeometry(.18, .035, 8, 20), gold); ring.position.y = 1.02; g.add(ring);
@@ -234,6 +257,7 @@ function start(dif) {
   // chefão
   { const sh = makeShadow(3.4), crown = new T.Group(); for (let k = 0; k < 7; k++) { const c = new T.Mesh(new T.ConeGeometry(.12, .7, 5), new T.MeshStandardMaterial({ color: '#3a0a2a', emissive: '#ff2060', emissiveIntensity: .8 })), a = k / 7 * 6.28; c.position.set(Math.cos(a) * .45, .85, Math.sin(a) * .45); crown.add(c); } sh.g.add(crown);
     sh.g.position.copy(place(C, .87, 0, 4)); sh.g.visible = false; scene.add(sh.g); G.boss = { ...sh, hp: 34 * D.ehp, max: 34 * D.ehp, st: 'idle', t: 0, slamT: 4, shotT: 6, half: false, li: Math.round(.87 * (C.N - 1)), vy: 0, base: 0 }; }
+  loadModels(G);
   // controles
   bindInput(); questText(); resize(); addEventListener('resize', resize);
   setTimeout(() => talk('vovo'), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
@@ -288,7 +312,7 @@ function attack() { const P = G.pl; if (!P || G.dead || G.paused || G.dlg || P.a
   for (const c of G.qc) if (!c.on && c.p.distanceTo(P.p) < 4) lightCrystal(c); }
 function hitEnemy(e, dmg, from) { e.hp -= dmg; e.hurt = .18; const k = e.p.clone().sub(from).setY(0).normalize().multiplyScalar(6); e.kb = k; tone(240, 140, .12, .15, 'square'); if (e.hp <= 0) killEnemy(e); }
 function killEnemy(e) { e.dead = true; sKill(); burst(e.p, '#ff6a8a', 26); G.scene.remove(e.g); const o = new T.Sprite(new T.SpriteMaterial({ map: glowTex('180,255,240'), color: '#aaffee', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); o.scale.set(1.1, 1.1, 1); o.position.copy(e.p); G.scene.add(o); G.orbs.push({ m: o, p: o.position, t: 0, heal: 12 }); }
-function lightCrystal(c) { c.on = true; G.lit++; c.m.color.set('#bff8ff'); c.m.emissive.set('#5fe3ff'); c.m.emissiveIntensity = 1.6; c.L.intensity = 2.5; sChime(G.lit); burst(c.p, '#9ff3ff', 40); vib(40);
+function lightCrystal(c) { c.on = true; G.lit++; lit(c); c.L.intensity = 2.5; sChime(G.lit); burst(c.p, '#9ff3ff', 40); vib(40);
   G.gate.runes[G.lit - 1].material.color.set('#7ff0ff'); if (G.quest === 0) G.quest = 1;
   if (G.lit >= 5) { msg('O portão se abriu!', 'Siga até o fundo da caverna', 2600); G.gate.opening = true; noiseHit(1.6, 200, .6); } else msg('Cristal aceso! ' + G.lit + '/5', '', 1500); questText(); }
 function burst(p, col, n) { const g = new T.BufferGeometry(), pos = new Float32Array(n * 3), vel = []; for (let k = 0; k < n; k++) { pos[k * 3] = p.x; pos[k * 3 + 1] = p.y; pos[k * 3 + 2] = p.z; vel.push(new V3(Math.random() - .5, Math.random() * .9, Math.random() - .5).normalize().multiplyScalar(3 + Math.random() * 5)); }
