@@ -156,8 +156,8 @@ function decorate(G) { const { C, scene, q } = G, lite = q === 'low', rnd = (() 
 
 /* ================= modelos 3D baixados (pedras e cristal) ================= */
 function loadModels(G) { if (!T.GLTFLoader) return; const ld = new T.GLTFLoader(), me = G;
-  ld.load('arte/modelos/caverna/pedras.glb', g => { if (G !== me || me.stop) return; rocks(me, g.scene); }, undefined, () => { });
-  ld.load('arte/modelos/caverna/cristal.glb', g => { if (G !== me || me.stop) return; crystalModel(me, g.scene); }, undefined, () => { }); }
+  const U = window.LUME_GLB || {}; ld.load(U.pedras || 'arte/modelos/caverna/pedras.glb', g => { if (G !== me || me.stop) return; rocks(me, g.scene); }, undefined, () => { });
+  ld.load(U.cristal || 'arte/modelos/caverna/cristal.glb', g => { if (G !== me || me.stop) return; crystalModel(me, g.scene); }, undefined, () => { }); }
 function rocks(G, root) { const { C, scene, q } = G, lite = q === 'low', meshes = []; let a = 11; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
   root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new V3()), sz = b.getSize(new V3()), k = 1 / Math.max(sz.x, sz.y, sz.z);
     g.translate(-c.x, -b.min.y, -c.z); g.scale(k, k, k); if (!g.attributes.normal) g.computeVertexNormals(); const m = o.material.clone(); m.color = new T.Color('#9a94c8'); m.roughness = .9; m.metalness = 0; meshes.push({ g, m }); });
