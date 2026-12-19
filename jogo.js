@@ -309,12 +309,16 @@ const TALK = {
   capi2: ['Os vagalumes estão livres! Obrigada, Lume. A floresta inteira agradece.'],
   jabu0: ['Devagar e sempre... Eu sou o Seu Jabuti.', 'Essa parede de espinhos foi o Curupira que fez. Só murcha quando os vagalumes estiverem livres.', 'Um conselho de velho: o Curupira cria cópias de si mesmo. O de verdade tem os pés virados para trás!', 'E quando ele pular, as raízes sobem do chão. Voe!'],
   jabu1: ['A parede murchou! Vá com calma... quer dizer, vá rápido, você é uma chama.'],
+  brasa0: ['...', 'Brasa. Pedrinha de carvão.', '...Ainda guardo calor aqui dentro. Não apago nunca.', 'A Lua, a mariposa que voa com você, foi a primeira a te achar. Ela segue qualquer luz.'],
+  brasa1: ['...Os cristais acenderam. Ficou quentinho.'],
+  brasa2: ['...Você venceu. Leva um pouco do meu calor com você.'],
+  pisca0: ['Oi, Lume! Eu sou o Pisca, um vagalume!', 'Olha só, minha barriga acende quando eu fico feliz... e tá acesa!', 'Meus amigos estão presos nas gaiolas de espinho. Eu vou com você soltar todo mundo!'],
   jabu2: ['Você acalmou o Curupira! Ele só queria proteger a floresta. Siga a trilha, a vila fica logo ali.'] };
-function talk(id) { const n = G.npcs.find(z => z.id === id); if (!n) return; const key = G.R.talkKey(id);
+function talk(id) { const n = G.npcs.find(z => z.id === id); if (!n) return; const key = n.key ? n.key() : G.R.talkKey(id); if (n.after) { G.afterTalk = n; }
   const wl = climaLine(id); G.dlg = { n: n.n, lines: wl ? [...TALK[key], wl] : TALK[key], i: 0 }; showLine(); questText(); }
 function talkNear() { const n = G.npcs.find(z => z.p.distanceTo(G.pl.p) < z.r + 1); if (n) talk(n.id); }
 function showLine() { const d = G.ui.querySelector('.dlg'), L = G.dlg; d.hidden = false; d.innerHTML = '<b></b><span></span><small>Toque para continuar</small>'; d.firstChild.textContent = L.n; d.children[1].textContent = L.lines[L.i]; voice(L.lines[L.i]); tone(700, 760, .08, .06, 'triangle'); }
-function nextLine() { const L = G.dlg; if (!L) return; L.i++; if (L.i >= L.lines.length) { G.dlg = null; G.ui.querySelector('.dlg').hidden = true; try { speechSynthesis.cancel(); } catch (e) { } return; } showLine(); }
+function nextLine() { const L = G.dlg; if (!L) return; L.i++; if (L.i >= L.lines.length) { G.dlg = null; G.ui.querySelector('.dlg').hidden = true; try { speechSynthesis.cancel(); } catch (e) { } if (G.afterTalk) { const n = G.afterTalk; G.afterTalk = null; n.after(n); } return; } showLine(); }
 function questText() { const el = G.ui.querySelector('.quest'), s = G.R.name; let t;
   if (G.bossDead) t = G.exit.open ? 'Siga a luz até a saída' : 'Pegue o fragmento de luz'; else t = G.R.quest();
   el.innerHTML = '<small></small><span></span>'; el.firstChild.textContent = s.toUpperCase(); el.children[1].textContent = t; }
@@ -403,6 +407,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   if (G.reg === 'cave') { drip -= dt; if (drip <= 0) { drip = 2 + Math.random() * 4; tone(1800 + Math.random() * 900, 900, .18, .04); } }
   else { drip -= dt; if (drip <= 0) { drip = 1.5 + Math.random() * 3; const f = 2200 + Math.random() * 1200; tone(f, f * 1.15, .09, .03, 'triangle'); setTimeout(() => tone(f * 1.1, f * 1.3, .08, .025, 'triangle'), 120); } }
   // vagalumes soltos seguem o Lume
+  kitTick(dt);
   (G.followers || []).forEach((c, k) => { c.fly.a += dt * (1.6 + k * .2); const tg = P.p.clone().add(new V3(Math.cos(c.fly.a) * c.fly.r, .5 + Math.sin(c.fly.a * 1.7) * .4, Math.sin(c.fly.a) * c.fly.r)), wp = c.g.position.clone().add(c.c.position); c.c.position.add(tg.sub(wp).multiplyScalar(Math.min(1, dt * 3))); });
   // sol e céu acompanham o jogador
   climaTick(dt);
@@ -446,6 +451,7 @@ function setupCave(G) { const { C, scene, D } = G;
   // NPCs
   { const v = makeVovo(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'vovo', n: 'Vovó Cogumelo', g: v, p, r: 3.6 }); }
   { const t = makeTatu(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); t.rotateY(-Math.PI / 2); scene.add(t); G.npcs.push({ id: 'tito', n: 'Tito, o tatu mineiro', g: t, p, r: 3.4 }); }
+  loadKit(G, ['brasa', 'lua', 'peixe'], K => kitCave(G, K));
   // inimigos ao longo da caverna
   [.1, .14, .21, .24, .31, .38, .43, .5, .53, .59, .62, .67].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
   // chefão
@@ -586,6 +592,7 @@ function setupForest(G) { const { C, scene, D } = G;
     g.position.copy(place(C, u, 0)); g.position.y -= .5; g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h }; }
   { const v = makeCapivara(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'capi', n: 'Dona Capivara', g: v, p, r: 3.8 }); }
   { const t = makeJabuti(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); scene.add(t); G.npcs.push({ id: 'jabu', n: 'Seu Jabuti', g: t, p, r: 3.4 }); }
+  loadKit(G, ['boi', 'porco', 'cachorro', 'gato', 'coelho', 'passarinho', 'aguia', 'borboleta', 'pisca', 'lua'], K => kitForest(G, K));
   [.09, .13, .19, .23, .3, .37, .41, .49, .52, .58, .61, .66, .7].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3, null, 'espinho'));
   { const cu = makeCurupira(true); cu.g.position.copy(place(C, .87, 0)); cu.g.visible = false; scene.add(cu.g); G.boss = { ...cu, hp: 38 * D.ehp, max: 38 * D.ehp, st: 'run', t: 0, slamT: 6, shotT: 4, dashT: 3, half: false, li: Math.round(.87 * (C.N - 1)), ang: 0 }; G.clones = []; }
   loadForestModels(G);
@@ -803,7 +810,7 @@ function climaTick(dt) { const W = G.W; if (!W) return; const P = G.pl, cfg = W.
   const bo = W.dayK * (1 - cu.rain) * (1 - cu.storm) * (cu.cl < .9 ? 1 : 0); v.birdM.opacity = lerp(v.birdM.opacity, bo > .3 ? .85 : 0, dt); v.birds.forEach(l => { const d = l.userData; d.a += dt * d.s; const cx = P.p.x + Math.cos(d.a) * d.R, cz = P.p.z + Math.sin(d.a) * d.R, cy = P.p.y + d.h, f = Math.sin(G.t * 9 + d.ph) * .45, dx = -Math.sin(d.a), dz = Math.cos(d.a), px = -dz, pz = dx, a = l.geometry.attributes.position;
     a.setXYZ(0, cx + px * .9 - dx * .3, cy + f, cz + pz * .9 - dz * .3); a.setXYZ(1, cx, cy, cz); a.setXYZ(2, cx - px * .9 - dx * .3, cy + f, cz - pz * .9 - dz * .3); a.needsUpdate = true; l.visible = v.birdM.opacity > .02; });
   // borboletas (primavera e verão)
-  const fo = (W.season < 2 ? 1 : 0) * (W.dayK > .4 ? 1 : 0) * (cu.rain < .2 ? 1 : 0); v.flies.forEach(g => { const d = g.userData; g.visible = !!fo; if (!fo) return; d.a += dt * (.4 + (d.ph % 1) * .3); d.ph += dt; g.position.set(P.p.x + Math.cos(d.a) * d.r + Math.sin(d.ph * 1.3) * .8, P.p.y - .6 + d.h + Math.sin(d.ph * 2.1) * .4, P.p.z + Math.sin(d.a) * d.r); g.rotation.y = -d.a; const fl = Math.sin(G.t * 18 + d.ph) * 1.1; g.children.forEach(w => { w.rotation.y = (w.userData.s < 0 ? Math.PI - fl : fl); }); });
+  const fo = (W.season < 2 ? 1 : 0) * (W.dayK > .4 ? 1 : 0) * (cu.rain < .2 ? 1 : 0); v.flies.forEach(g => { const d = g.userData; g.visible = !!fo; if (!fo) return; d.a += dt * (.4 + (d.ph % 1) * .3); d.ph += dt; g.position.set(P.p.x + Math.cos(d.a) * d.r + Math.sin(d.ph * 1.3) * .8, P.p.y - .6 + d.h + Math.sin(d.ph * 2.1) * .4, P.p.z + Math.sin(d.a) * d.r); g.rotation.y = -d.a; const fl = Math.sin(G.t * 18 + d.ph) * 1.1; if (!d.kit) g.children.forEach(w => { w.rotation.y = (w.userData.s < 0 ? Math.PI - fl : fl); }); });
   // estrelas cadentes
   if (W.night > .8 && cu.cl < .4 && Math.random() < dt / 9) { const a = Math.random() * 6.28, p0 = cam.clone().add(new V3(Math.cos(a) * 180, 110 + Math.random() * 40, Math.sin(a) * 180)), dir = new V3(Math.random() - .5, -.35, Math.random() - .5).normalize(), g = new T.BufferGeometry().setFromPoints([p0, p0.clone().addScaledVector(dir, 14)]), l = new T.Line(g, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, fog: false })); G.scene.add(l); v.meteors.push({ l, dir, t: 0 }); }
   v.meteors = v.meteors.filter(m => { m.t += dt; m.l.position.addScaledVector(m.dir, dt * 120); m.l.material.opacity = 1 - m.t / .9; if (m.t > .9) { G.scene.remove(m.l); return false; } return true; });
@@ -836,6 +843,62 @@ function climaPanel() { if (!G || G.done) return; G.paused = true; const W = G.W
 const WLINES = { capi: { chuva: 'Ah, chuva! Capivara adora se molhar. Pode chover o dia todo!', tempestade: 'Que trovoada! Fique longe dos círculos amarelos, os raios caem ali.', neve: 'Brrr! Neve na floresta... meu pelo nem esquenta.', neblina: 'Com essa neblina, as sombras quase não enxergam a gente.', noite: 'De noite as sombras ficam mais rápidas. Mas os vagalumes brilham mais!', sol: 'Que dia lindo! Ao meio-dia, o sol ajuda a sua chama a crescer.' },
   jabu: { chuva: 'Chuva deixa a barra de voo mais lenta para carregar. Devagar e sempre!', tempestade: 'Eu fico dentro do casco quando tem tempestade.', neve: 'Cuidado: na neve o chão fica escorregadio.', neblina: 'Neblina boa para se esconder.', noite: 'Gosto da noite. Dá para ver as estrelas cadentes.', sol: 'Sol bom para esquentar o casco.' } };
 function climaLine(id) { const W = G.W; if (!W || !G.C.open || !WLINES[id]) return null; const k = W.night > .6 && W.weather === 'sol' ? 'noite' : W.weather === 'nublado' ? null : W.weather; if (!k || W.said[id + k]) return null; W.said[id + k] = 1; return WLINES[id][k]; }
+
+/* ================= kit: animais e amigos (Brasa, Pisca e Lua) ================= */
+const KIT_SZ = { boi: 3.2, cachorro: 1.5, gato: 1.1, coelho: .9, porco: 1.4, passarinho: .55, aguia: 3, peixe: .9, borboleta: .6, pisca: .9, lua: 1, brasa: 1.4 };
+function loadKit(G, names, cb) { if (!T.GLTFLoader) return; const ld = new T.GLTFLoader(), me = G, U = window.LUME_GLB || {}, out = {}; let left = names.length;
+  const done = () => { if (--left === 0 && G === me && !me.stop) cb(out); };
+  names.forEach(n => ld.load(U['kit_' + n] || 'arte/modelos/kit/' + n + '.glb', g => { if (G === me) out[n] = kitPrep(g.scene, KIT_SZ[n], G.q !== 'low'); done(); }, undefined, done)); }
+function kitPrep(o, size, sh) { o.traverse(m => { if (m.isMesh) { m.castShadow = sh; const ca = m.geometry.attributes.color; if (ca && !ca.lin) { ca.lin = 1; const mx = !ca.normalized ? 1 : ca.array instanceof Uint16Array ? 65535 : 255; for (let k = 0; k < ca.array.length; k++) if ((k + 1) % ca.itemSize || ca.itemSize === 3) ca.array[k] = Math.pow(ca.array[k] / mx, 2.2) * mx; ca.needsUpdate = true; } if (m.material.emissive && m.material.emissive.getHex()) { m.material.emissiveIntensity = 1.6; m.userData.glow = 1; } } });
+  const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new V3()), s = size / Math.max(sz.x, sz.y, sz.z); o.scale.setScalar(s); o.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s);
+  const w = new T.Group(); w.add(o); w.rotation.y = -Math.PI / 2; const r = new T.Group(); r.add(w); return r; } // modelo olha para +Z
+function kitClone(K, n) { const g = K[n].clone(); g.traverse(m => { if (m.isMesh && m.userData.glow) m.material = m.material.clone(); }); return g; }
+function kitGlow(g, k) { g.traverse(m => { if (m.isMesh && m.userData.glow) m.material.emissiveIntensity = k; }); }
+const ANI_SND = { boi: () => { tone(150, 120, .9, .12, 'sawtooth'); }, porco: () => { tone(320, 260, .12, .08, 'square'); setTimeout(() => tone(300, 240, .14, .08, 'square'), 160); }, cachorro: () => { tone(520, 380, .09, .1, 'square'); setTimeout(() => tone(540, 380, .09, .1, 'square'), 180); }, gato: () => tone(700, 900, .4, .06, 'triangle'), passarinho: () => { [0, 90, 180].forEach(ms => setTimeout(() => tone(2600 + Math.random() * 800, 3400, .06, .03, 'sine'), ms)); } };
+// amiguinhos que voam junto do Lume
+function kitBuddy(G, K, n, r, h) { if (!K[n]) return; const g = kitClone(K, n); g.position.copy(G.pl.p); G.scene.add(g); (G.buddies = G.buddies || []).push({ n, g, a: Math.random() * 6.28, r, h, ph: Math.random() * 6 }); return g; }
+function kitCave(G, K) { const C = G.C;
+  // Brasa, a pedrinha de carvão, perto da primeira fogueira
+  if (K.brasa) { const g = kitClone(K, 'brasa'), p = place(C, .085, -C.S[Math.round(.085 * (C.N - 1))].w * .3); g.position.copy(p); g.lookAt(place(C, .07, 0)); const L = new T.PointLight('#ff7a2a', 2, 8); L.position.y = .9; g.add(L); G.scene.add(g); G.npcs.push({ id: 'brasa', n: 'Brasa, a pedrinha', g, p, r: 3, key: () => G.bossDead ? 'brasa2' : G.lit >= 5 ? 'brasa1' : 'brasa0', glow: g }); }
+  // Lua, a mariposa: foi a primeira a encontrar o Lume
+  kitBuddy(G, K, 'lua', 2.2, 1.1);
+  // peixinhos pulando no lago
+  if (K.peixe && G.lake) { G.fish = []; for (let k = 0; k < 3; k++) { const g = kitClone(K, 'peixe'); g.visible = false; G.scene.add(g); G.fish.push({ g, t: 2 + k * 2.5 + Math.random() * 3, j: -1 }); } } }
+function kitForest(G, K) { const C = G.C, lite = G.q === 'low'; G.animals = [];
+  const spawn = (n, cnt, o) => { if (!K[n]) return; for (let k = 0; k < cnt; k++) { const g = kitClone(K, n), u = .05 + Math.random() * .85, i = Math.round(u * (C.N - 1)), d = (Math.random() - .5) * C.S[i].w * 1.5, p = place(C, u, d); g.position.copy(p); g.rotation.y = Math.random() * 6.28; G.scene.add(g);
+    G.animals.push(Object.assign({ n, g, li: i, home: u, tgt: null, wait: Math.random() * 3, sp: 1, ph: Math.random() * 6, snd: 4 + Math.random() * 12, shy: 0, fly: 0 }, o)); } };
+  spawn('boi', lite ? 2 : 3, { sp: .8 }); spawn('porco', lite ? 2 : 4, { sp: 1.2 }); spawn('cachorro', 2, { sp: 3.2, pet: 1 }); spawn('gato', 2, { sp: 1.8, shy: 3.5 }); spawn('coelho', lite ? 4 : 8, { sp: 3.4, shy: 5, hop: 1 }); spawn('passarinho', lite ? 5 : 10, { sp: 1.4, shy: 4.5, bird: 1 });
+  if (K.aguia) { G.eagles = [0, 1].map(k => { const g = kitClone(K, 'aguia'); G.scene.add(g); return { g, a: k * 3.1, R: 26 + k * 14, h: 24 + k * 8 }; }); }
+  // borboletas de verdade no lugar das borboletas simples do clima
+  if (K.borboleta && G.W && G.W.v.flies) G.W.v.flies.forEach(f => { f.clear(); f.add(kitClone(K, 'borboleta')); f.userData.kit = 1; });
+  // Pisca, o vagalume: fica num tronco e vai com você depois que conversam
+  if (K.pisca) { const g = kitClone(K, 'pisca'), p = place(C, .16, 3.6, .6); g.position.copy(p); g.lookAt(place(C, .14, 0, .6)); const L = new T.PointLight('#ffcf5a', 1, 6); L.position.y = .3; g.add(L); G.scene.add(g);
+    G.npcs.push({ id: 'pisca', n: 'Pisca, o vagalume', g, p, r: 3, key: () => 'pisca0', glow: g, after: n => { G.npcs = G.npcs.filter(z => z !== n); G.scene.remove(g); const b = kitBuddy(G, K, 'pisca', 1.6, .9); if (b) b.add(L); burst(p, '#ffe060', 30); msg('Pisca vai com você!', 'A barriga dele acende quando ele fica feliz', 2400); } }); }
+  kitBuddy(G, K, 'lua', 2.4, 1.2); }
+function kitTick(dt) { const P = G.pl, C = G.C, t = G.t, W = G.W;
+  (G.buddies || []).forEach((b, k) => { b.a += dt * (1.1 + k * .25); b.ph += dt; const tg = P.p.clone().add(new V3(Math.cos(b.a) * b.r, b.h + Math.sin(b.a * 1.6) * .35, Math.sin(b.a) * b.r)); b.g.position.lerp(tg, Math.min(1, dt * 2.5));
+    const lk = tg.clone().add(new V3(-Math.sin(b.a), 0, Math.cos(b.a))); b.g.lookAt(lk.x, b.g.position.y, lk.z); b.g.children[0].scale.x = b.n === 'lua' ? .35 + .65 * Math.abs(Math.sin(t * 9 + k)) : 1;
+    if (b.n === 'pisca') kitGlow(b.g, 1.2 + (W ? W.night * 1.4 : 0) + .5 * Math.sin(t * 4)); });
+  G.npcs.forEach(n => { if (n.glow) kitGlow(n.glow, 1.3 + .6 * Math.sin(t * 2.4)); });
+  // peixes pulando
+  (G.fish || []).forEach(f => { f.t -= dt; if (f.j < 0 && f.t <= 0) { f.j = 0; const a = Math.random() * 6.28, r = Math.random() * G.lake.geometry.parameters.radius * .6; f.o = G.lake.position.clone().add(new V3(Math.cos(a) * r, 0, Math.sin(a) * r)); f.d = new V3(Math.cos(a + 1.6), 0, Math.sin(a + 1.6)); f.g.visible = true; tone(900, 500, .12, .04); }
+    if (f.j >= 0) { f.j += dt / 1.1; const k = f.j, p = f.o.clone().addScaledVector(f.d, (k - .5) * 2.4); p.y += Math.sin(k * Math.PI) * 1.6 - .3; f.g.position.copy(p); f.g.lookAt(p.clone().add(f.d).setY(p.y + Math.cos(k * Math.PI) * 1.5)); if (k >= 1) { f.j = -1; f.g.visible = false; f.t = 3 + Math.random() * 5; burst(p, '#7fd8ff', 10); } } });
+  // águias planando de dia
+  (G.eagles || []).forEach(e => { e.g.visible = !W || W.dayK > .4; e.a += dt * .12; const p = P.p.clone().add(new V3(Math.cos(e.a) * e.R, e.h, Math.sin(e.a) * e.R)); e.g.position.copy(p); e.g.lookAt(p.x - Math.sin(e.a), p.y, p.z + Math.cos(e.a)); e.g.rotateZ(-.25 + Math.sin(t * .5) * .08); });
+  // bichos andando pela floresta
+  (G.animals || []).forEach(a => { const g = a.g, dx0 = P.p.x - g.position.x, dz0 = P.p.z - g.position.z, dist = Math.hypot(dx0, dz0); a.ph += dt;
+    if (dist > 70) return; // longe: nem mexe
+    if (a.fly > 0) { a.fly -= dt; g.position.addScaledVector(a.fv, dt * 7); g.position.y += dt * (a.fly > 1.5 ? 3 : -2.5); g.children[0].children[0].rotation.z = Math.sin(t * 30) * .15; if (a.fly <= 0) { const lo = locate(C, g.position, a.li); a.li = lo.i; g.position.y = C.groundY(lo.i, clamp(lo.d, -C.S[lo.i].w, C.S[lo.i].w)); g.children[0].children[0].rotation.z = 0; } return; }
+    const night = W ? W.night : 0;
+    if (a.shy && dist < a.shy && !G.dead) { if (a.bird) { a.fly = 3; a.fv = new V3(-dx0, 0, -dz0).normalize(); ANI_SND.passarinho(); return; } a.tgt = g.position.clone().add(new V3(-dx0, 0, -dz0).normalize().multiplyScalar(6)); a.run = 1.8; a.wait = 0; }
+    else if (a.pet && dist < 9 && dist > 2.6 && !G.dead) { a.tgt = P.p.clone(); a.run = 1; if (!a.met) { a.met = 1; ANI_SND.cachorro(); } }
+    if (!a.tgt) { a.wait -= dt * (night > .6 ? .3 : 1); if (a.wait <= 0) { const u = clamp(a.home + (Math.random() - .5) * .05, .02, .97), i = Math.round(u * (C.N - 1)); a.tgt = place(C, u, (Math.random() - .5) * C.S[i].w * 1.6); a.run = 1; } }
+    let moving = false; if (a.tgt) { const dx = a.tgt.x - g.position.x, dz = a.tgt.z - g.position.z, dd = Math.hypot(dx, dz); if (dd < .4 || (a.pet && dist < 2.4)) { a.tgt = null; a.wait = 2 + Math.random() * 5; } else { const v = a.sp * a.run * dt; g.position.x += dx / dd * v; g.position.z += dz / dd * v; const yaw = Math.atan2(dx, dz); let dy = yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * Math.min(1, dt * 6); moving = true; } }
+    if (moving || !a.gy) { const lo = locate(C, g.position, a.li); a.li = lo.i; const w = C.S[lo.i].w * 1.2; if (Math.abs(lo.d) > w) { g.position.addScaledVector(C.S[lo.i].r, (Math.sign(lo.d) * w - lo.d)); a.tgt = null; } a.gy = C.groundY(lo.i, clamp(lo.d, -w, w)); }
+    const body = g.children[0]; g.position.y = a.gy; body.position.y = moving ? (a.hop ? Math.abs(Math.sin(a.ph * 9)) * .3 : Math.abs(Math.sin(a.ph * 10)) * .04) : 0; body.rotation.z = a.pet && dist < 5 ? Math.sin(t * 14) * .05 : 0;
+    if (dist < 12) { a.snd -= dt; if (a.snd <= 0) { a.snd = 8 + Math.random() * 16; if (ANI_SND[a.n] && !(night > .6 && a.n === 'passarinho')) ANI_SND[a.n](); } } });
+  // borboletas do clima batendo asas
+  if (W && W.v.flies) W.v.flies.forEach(f => { if (f.userData.kit && f.visible) { f.children[0].scale.x = .2 + .8 * Math.abs(Math.sin(t * 16 + f.userData.ph)); f.children[0].rotation.y = 0; } }); }
 
 /* ================= regiões ================= */
 function envCave(G) { const { scene, q } = G; scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022); scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4)); }

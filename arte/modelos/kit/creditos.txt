@@ -1,0 +1,4 @@
+Kit 3D "A Última Luz" (enviado pelo dono do projeto em models/npc/kit-3d-ultima-luz.zip)
+Usados no jogo: Brasa, Pisca, Lua, boi, cachorro, gato, coelho, porco, passarinho, águia, peixe e borboleta.
+O modelo do personagem Lume do kit NÃO é usado (o Lume do jogo continua sendo a lanterna com a chama azul).
+Os suportes de impressão 3D (base e haste) foram retirados de Pisca, Lua, peixe, borboleta, passarinho (galho) e águia (pedra).

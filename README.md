@@ -25,6 +25,11 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
   - Dona Capivara (missão: soltar 5 vagalumes presos em gaiolas de espinhos) e Seu Jabuti
   - Sombras-espinho, parede de espinhos e o chefão Curupira: corre em volta, avança deixando pegadas de fogo, joga espinhos, pula e faz as raízes subirem, e cria cópias (o verdadeiro tem os pés virados para trás)
   - Depois da caverna, o botão "Ir para a Floresta" e o "Continuar" do menu levam até ela
+- **Bichos e amigos (kit 3D A Última Luz)**
+  - Na floresta: bois, porcos, cachorros (seguem você), gatos e coelhos (fogem se chegar perto), passarinhos que voam quando você se aproxima e águias planando no céu; cada um com seu som
+  - Borboletas de verdade na primavera e no verão
+  - Brasa, a pedrinha de carvão, mora na caverna; peixinhos pulam no lago
+  - Lua, a mariposa, voa com o Lume; na floresta, o Pisca (vagalume) entra no grupo depois que vocês conversam
 - **Clima vivo, horários e estações**
   - Dia e noite completos: nascer do sol, manhã, meio-dia, tarde, pôr do sol, noite e madrugada; sol e sombras se movem
   - Lua com fases, estrelas piscando, Via Láctea, estrelas cadentes e aurora no inverno
