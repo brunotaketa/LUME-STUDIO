@@ -53,7 +53,7 @@ const CSS = `
 #lg .panel button{font:800 18px Nunito,sans-serif;color:#eaf6ff;background:linear-gradient(180deg,rgba(40,52,120,.9),rgba(20,24,70,.9));border:1px solid #4a5bb0;border-radius:14px;padding:12px;min-height:48px}
 #lg .panel button.main{background:linear-gradient(180deg,#7ff0ff,#3aa8e8);color:#06213a;border-color:transparent}
 #lg .fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
-#lg .keys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:600 13px Nunito,sans-serif;color:#9fb0e6;background:rgba(8,10,34,.55);padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#lg .clk{position:absolute;right:calc(max(14px,env(safe-area-inset-right,0px)) + 58px);top:max(12px,env(safe-area-inset-top,0px));height:48px;padding:3px 12px;border-radius:14px;background:rgba(10,14,40,.6);border:1px solid rgba(160,200,255,.35);color:#fff;font:800 16px Nunito,sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;line-height:1.1}#lg .clk small{font:700 11px Nunito,sans-serif;color:#bcd0ff}#lg .toast{position:absolute;left:50%;top:max(70px,calc(env(safe-area-inset-top,0px) + 66px));transform:translateX(-50%);background:rgba(8,12,36,.72);border:1px solid rgba(160,200,255,.3);color:#fff;font:700 15px Nunito,sans-serif;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#lg .panel label{display:flex;flex-direction:column;gap:4px;text-align:left;font:700 14px Nunito,sans-serif;color:#bcd0ff}#lg .panel select{font:700 16px Nunito,sans-serif;padding:10px;border-radius:12px;background:#141a44;color:#fff;border:1px solid #4a5bb0;min-height:44px}#lg .keys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:600 13px Nunito,sans-serif;color:#9fb0e6;background:rgba(8,10,34,.55);padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
 `;
 function buildUI() {
   if (!$('#lgCss')) { const st = document.createElement('style'); st.id = 'lgCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -61,7 +61,7 @@ function buildUI() {
   d.innerHTML = `<canvas></canvas>
   <div class="hud"><span class="lbl">LUZ</span><div class="bar hp"><i></i></div><span class="lbl">VOO</span><div class="bar en"><i></i></div></div>
   <div class="quest"></div><div class="boss" hidden><b>REI DAS SOMBRAS</b><div class="bar"><i></i></div></div>
-  <button class="pause" aria-label="Pausar">II</button>
+  <button class="clk" aria-label="Clima e horário"></button><div class="toast"></div><button class="pause" aria-label="Pausar">II</button>
   <div class="joy"><i></i></div>
   <button class="tb bFly">VOAR<br>▲</button><button class="tb bAtk">LUZ<br>✦</button><button class="tb bTalk" hidden>FALAR</button>
   <div class="tip" hidden></div><div class="msg"></div><div class="keys" hidden>WASD andar · Espaço pular/voar · J ou clique: luz · E falar · arraste: câmera</div>
@@ -272,7 +272,7 @@ function start(dif, reg) {
   G.R.setup(G);
   // controles
   bindInput(); questText(); resize(); addEventListener('resize', resize);
-  setTimeout(() => talk(G.R.first), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
+  climaInit(G); setTimeout(() => talk(G.R.first), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
   G.last = performance.now(); requestAnimationFrame(loop);
 }
 function spawnShadow(u, d, near, vr) { const { C, D, scene } = G, s = makeShadow(.9 + Math.random() * .4, vr), p = near ? near.clone() : place(C, u, d, 1.4); s.g.position.copy(p); scene.add(s.g); G.enemies.push({ ...s, p: s.g.position, home: p.clone(), hp: 3 * D.ehp, st: 'idle', t: Math.random() * 3, cd: 0, li: locate(C, p).i, hurt: 0, wob: Math.random() * 6 }); }
@@ -311,7 +311,7 @@ const TALK = {
   jabu1: ['A parede murchou! Vá com calma... quer dizer, vá rápido, você é uma chama.'],
   jabu2: ['Você acalmou o Curupira! Ele só queria proteger a floresta. Siga a trilha, a vila fica logo ali.'] };
 function talk(id) { const n = G.npcs.find(z => z.id === id); if (!n) return; const key = G.R.talkKey(id);
-  G.dlg = { n: n.n, lines: TALK[key], i: 0 }; showLine(); questText(); }
+  const wl = climaLine(id); G.dlg = { n: n.n, lines: wl ? [...TALK[key], wl] : TALK[key], i: 0 }; showLine(); questText(); }
 function talkNear() { const n = G.npcs.find(z => z.p.distanceTo(G.pl.p) < z.r + 1); if (n) talk(n.id); }
 function showLine() { const d = G.ui.querySelector('.dlg'), L = G.dlg; d.hidden = false; d.innerHTML = '<b></b><span></span><small>Toque para continuar</small>'; d.firstChild.textContent = L.n; d.children[1].textContent = L.lines[L.i]; voice(L.lines[L.i]); tone(700, 760, .08, .06, 'triangle'); }
 function nextLine() { const L = G.dlg; if (!L) return; L.i++; if (L.i >= L.lines.length) { G.dlg = null; G.ui.querySelector('.dlg').hidden = true; try { speechSynthesis.cancel(); } catch (e) { } return; } showLine(); }
@@ -349,8 +349,8 @@ function regionDone() { if (G.done) return; G.done = true; sChime(0); setTimeout
   btns.push(['Jogar de novo', () => { quit(true); setTimeout(() => start(G0dif, me), 50); }]); panel(Rg.done[0], Rg.done[1], btns); }
 let G0dif = 'normal';
 function panel(h, p, btns) { const el = G.ui.querySelector('.panel'); el.hidden = false; el.innerHTML = '<div><h2></h2><p></p></div>'; el.querySelector('h2').textContent = h; el.querySelector('p').textContent = p; btns.forEach(([t, f, main]) => { const b = document.createElement('button'); b.textContent = t; if (main) b.className = 'main'; b.onclick = f; el.firstChild.appendChild(b); }); }
-function pause(on) { if (!G || G.done) return; G.paused = on; const el = G.ui.querySelector('.panel'); if (!on) { el.hidden = true; G.last = performance.now(); return; } panel('Pausado', 'Dificuldade: ' + G.D.n, [['Continuar', () => pause(false), 1], ['Menu principal', () => quit()]]); }
-function quit(noMenu) { if (!G) return; G.stop = true; removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey); removeEventListener('resize', resize); try { speechSynthesis.cancel(); } catch (e) { } G.renderer.dispose(); G.ui.remove(); G = null; if (!noMenu && window.LUME_MENU) LUME_MENU.show(); }
+function pause(on) { if (!G || G.done) return; G.paused = on; const el = G.ui.querySelector('.panel'); if (!on) { el.hidden = true; G.last = performance.now(); return; } panel('Pausado', 'Dificuldade: ' + G.D.n, [['Continuar', () => pause(false), 1], ['Clima e horário', () => climaPanel()], ['Menu principal', () => quit()]]); }
+function quit(noMenu) { try { climaStop(); } catch (e) { } if (!G) return; G.stop = true; removeEventListener('keydown', G.onKey); removeEventListener('keyup', G.onKey); removeEventListener('resize', resize); try { speechSynthesis.cancel(); } catch (e) { } G.renderer.dispose(); G.ui.remove(); G = null; if (!noMenu && window.LUME_MENU) LUME_MENU.show(); }
 
 /* ================= laço principal ================= */
 function loop(now) { if (!G || G.stop) return; requestAnimationFrame(loop); const dt = Math.min(.05, (now - G.last) / 1000); G.last = now; if (G.paused) return; G.t += dt; update(dt); (G.cmp || G.renderer).render(G.scene, G.camera); }
@@ -360,7 +360,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   if (G.dlg || G.dead) { mx = my = 0; }
   // movimento relativo à câmera
   const fw = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), rt = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), want = new V3().addScaledVector(fw, -my).addScaledVector(rt, mx), spd = 7.5;
-  const acc = P.gnd ? 14 : 7; P.v.x = lerp(P.v.x, want.x * spd, Math.min(1, acc * dt)); P.v.z = lerp(P.v.z, want.z * spd, Math.min(1, acc * dt));
+  const acc = (P.gnd ? 14 : 7) * (G.W ? G.W.fx.grip : 1); P.v.x = lerp(P.v.x, want.x * spd, Math.min(1, acc * dt)); P.v.z = lerp(P.v.z, want.z * spd, Math.min(1, acc * dt));
   if (want.lengthSq() > .01) P.face = Math.atan2(want.x, want.z);
   // pulo e voo
   const gy = C.groundY(P.li, locate(C, P.p, P.li).d) + 1.05;
@@ -368,7 +368,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   else P.flyHold = 0;
   P.v.y -= (fly && P.v.y < 0 ? 9 : 22) * dt; P.p.addScaledVector(P.v, dt);
   rockPush(P.p, .4, P.p.y - 1.05); const lo = confine(C, P.p, .4, P.li); P.li = lo.i; const g2 = C.groundY(lo.i, lo.d) + 1.05, cy = C.ceilY(lo.i, lo.d) - .6;
-  if (P.p.y <= g2) { P.p.y = g2; if (P.v.y < -10) G.shake = .15; P.v.y = Math.max(0, P.v.y); P.gnd = true; P.coyote = .12; P.en = Math.min(100, P.en + 35 * dt); } else { P.gnd = false; P.coyote -= dt; } if (P.p.y > cy) { P.p.y = cy; P.v.y = Math.min(0, P.v.y); }
+  if (P.p.y <= g2) { P.p.y = g2; if (P.v.y < -10) G.shake = .15; P.v.y = Math.max(0, P.v.y); P.gnd = true; P.coyote = .12; P.en = Math.min(100, P.en + 35 * dt * (G.W ? G.W.fx.rech : 1)); } else { P.gnd = false; P.coyote -= dt; } if (P.p.y > cy) { P.p.y = cy; P.v.y = Math.min(0, P.v.y); }
   // portão
   const gt = G.gate; if (gt.opening && gt.open < 1) { gt.open = Math.min(1, gt.open + dt * .35); gt.g.position.y = gt.y0 - gt.open * (gt.h + .5); G.shake = Math.max(G.shake || 0, .08); if (gt.open >= 1) { gt.g.visible = false; } }
   if (gt.open < .8 && P.li >= gt.i - 3) { const s = C.S[gt.i - 3]; P.p.x = s.p.x + s.r.x * lo.d; P.p.z = s.p.z + s.r.z * lo.d; P.li = gt.i - 3; }
@@ -377,13 +377,13 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   P.atkCd -= dt; P.inv -= dt;
   // visual do Lume
   const L = P.lume; L.g.position.copy(P.p).add(new V3(0, Math.sin(t * 3) * .08, 0)); L.g.rotation.y = lerp(L.g.rotation.y, P.face, Math.min(1, dt * 8)); L.g.rotation.z = lerp(L.g.rotation.z, -mx * .2, dt * 5); L.g.rotation.x = lerp(L.g.rotation.x, my * .15, dt * 5);
-  const hpk = clamp(P.hp / P.max, 0, 1), fk = 1 + Math.sin(t * 13) * .05 + Math.sin(t * 7.3) * .04; L.flame.scale.set(fk, fk * (1 + (P.gnd ? 0 : .15)), fk); L.L.intensity = (1.2 + 1.8 * hpk) * (P.inv > 0 && Math.sin(t * 40) > 0 ? .3 : 1); L.L.distance = 9 + 11 * hpk; L.halo.material.opacity = .4 + .5 * hpk;
+  const hpk = clamp(P.hp / P.max, 0, 1), fk = 1 + Math.sin(t * 13) * .05 + Math.sin(t * 7.3) * .04; L.flame.scale.set(fk, fk * (1 + (P.gnd ? 0 : .15)), fk); L.L.intensity = (1.2 + 1.8 * hpk) * (G.W ? G.W.lumeK : 1) * (P.inv > 0 && Math.sin(t * 40) > 0 ? .3 : 1); L.L.distance = 9 + 11 * hpk; L.halo.material.opacity = .4 + .5 * hpk;
   L.flame.material.color.setHSL(.52, 1, .42 + .16 * hpk); L.g.visible = !G.dead;
   // checkpoints
   G.cps.forEach((c, k) => { c.f.scale.y = 2.2 + Math.sin(t * 9 + k) * .25; if (!c.on && c.p.distanceTo(P.p) < 3.2) { c.on = true; G.cp = k; c.L.intensity = 1.6; P.hp = P.max; sChime(5); msg('Fogueira acesa', 'Sua luz foi restaurada', 1800); } else if (c.on && c.p.distanceTo(P.p) < 3) { P.hp = Math.min(P.max, P.hp + 30 * dt); if (k > G.cp) G.cp = k; } });
   // inimigos
-  for (const e of G.enemies) { if (e.dead) continue; e.t += dt; e.cd -= dt; e.wob += dt * 3; rockPush(e.p, .7, e.p.y - 1.1); const lo2 = confine(C, e.p, .8, e.li); e.li = lo2.i; const gyE = C.groundY(lo2.i, lo2.d) + 1.1; const dist = e.p.distanceTo(P.p), sp = 3.4 * G.D.spd;
-    if (dist < 13 && !G.dead && Math.abs(P.li - e.li) < 60) { const dir = P.p.clone().sub(e.p).setY(0).normalize(); e.p.addScaledVector(dir, sp * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); if (dist < 1.7 && e.cd <= 0) { e.cd = 1.2; hurt(12, e.p); } }
+  for (const e of G.enemies) { if (e.dead) continue; e.t += dt; e.cd -= dt; e.wob += dt * 3; rockPush(e.p, .7, e.p.y - 1.1); const lo2 = confine(C, e.p, .8, e.li); e.li = lo2.i; const gyE = C.groundY(lo2.i, lo2.d) + 1.1; const dist = e.p.distanceTo(P.p), sp = 3.4 * G.D.spd * (G.W ? G.W.fx.espd : 1);
+    if (dist < (G.W ? G.W.fx.det : 13) && !G.dead && Math.abs(P.li - e.li) < 60) { const dir = P.p.clone().sub(e.p).setY(0).normalize(); e.p.addScaledVector(dir, sp * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); if (dist < 1.7 && e.cd <= 0) { e.cd = 1.2; hurt(12, e.p); } }
     else { const h = e.home.clone().add(new V3(Math.sin(e.t * .5) * 3, 0, Math.cos(e.t * .4) * 3)), dir = h.sub(e.p).setY(0); if (dir.length() > .3) { dir.normalize(); e.p.addScaledVector(dir, sp * .4 * dt); e.g.rotation.y = Math.atan2(dir.x, dir.z); } }
     if (e.kb) { e.p.addScaledVector(e.kb, dt); e.kb.multiplyScalar(Math.pow(.02, dt)); if (e.kb.length() < .1) e.kb = null; }
     e.p.y = lerp(e.p.y, gyE + Math.sin(e.wob) * .2, Math.min(1, dt * 6)); const s = 1 + Math.sin(e.wob * 1.3) * .06; e.body.scale.set(s, 1 / s, s); e.hurt -= dt; e.body.material.emissive.set(e.hurt > 0 ? '#ffffff' : e.body.userData.em); }
@@ -405,7 +405,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   // vagalumes soltos seguem o Lume
   (G.followers || []).forEach((c, k) => { c.fly.a += dt * (1.6 + k * .2); const tg = P.p.clone().add(new V3(Math.cos(c.fly.a) * c.fly.r, .5 + Math.sin(c.fly.a * 1.7) * .4, Math.sin(c.fly.a) * c.fly.r)), wp = c.g.position.clone().add(c.c.position); c.c.position.add(tg.sub(wp).multiplyScalar(Math.min(1, dt * 3))); });
   // sol e céu acompanham o jogador
-  if (G.sun) { G.sun.position.copy(P.p).add(new V3(-30, 45, 25)); G.sun.target.position.copy(P.p); G.sky.position.copy(G.camera.position); G.sunDisc.position.copy(G.camera.position).add(new V3(-30, 45, 25).normalize().multiplyScalar(250)); }
+  climaTick(dt);
   // NPC próximo
   const near = G.npcs.find(z => z.p.distanceTo(P.p) < z.r + 1); const bt = G.ui.querySelector('.bTalk'), tip = G.ui.querySelector('.tip'); bt.hidden = !near || !!G.dlg; tip.hidden = !near || !!G.dlg; if (near) tip.textContent = 'Falar com ' + near.n + (matchMedia('(pointer: coarse)').matches ? '' : ' (E)');
   G.npcs.forEach(n => { n.g.position.y = n.p.y + Math.sin(t * 2 + n.p.x) * .04; });
@@ -489,7 +489,7 @@ function envForest(G) { const { scene, q } = G;
     vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: 'uniform vec3 top,mid,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(mid,top,pow(clamp(h*1.6,0.,1.),.7)):mix(mid,bot,clamp(-h*4.,0.,1.));gl_FragColor=vec4(c,1.);}' }));
   scene.add(sky); G.sky = sky; scene.background = new T.Color('#9fc4b0'); scene.fog = new T.FogExp2('#b9cfb0', q === 'low' ? .018 : .012);
-  scene.add(new T.HemisphereLight('#cfe4ff', '#2c4a20', .45));
+  scene.add(G.hemi = new T.HemisphereLight('#cfe4ff', '#2c4a20', .45));
   const sun = new T.DirectionalLight('#ffd9a0', 1.15); sun.castShadow = q === 'high' || q === '4k'; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 120; sun.shadow.bias = -.0006;
   scene.add(sun, sun.target); G.sun = sun;
   const disc = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,230,170'), color: '#fff0c0', transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending })); disc.scale.set(60, 60, 1); scene.add(disc); G.sunDisc = disc; }
@@ -504,12 +504,12 @@ function decorateForest(G) { const { C, scene, q } = G, lite = q === 'low'; let 
   // flores
   const nf = lite ? 140 : 360, fg = new T.SphereGeometry(.13, 6, 4), fm = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .15, roughness: .6 }), fi = new T.InstancedMesh(fg, fm, nf), fc = ['#ffe25a', '#ff8ac8', '#ffffff', '#b48cff', '#ff9a4a'];
   for (let k = 0; k < nf; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() * 2 - 1) * (s.w + 3), P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + .35 + rnd() * .25; m4.compose(P, qt.identity(), sc.set(1, .7, 1)); fi.setMatrixAt(k, m4); fi.setColorAt(k, col.set(fc[k % 5])); }
-  scene.add(fi);
+  G.flowers = fi; G.flowersN = fi.count; scene.add(fi);
   // arbustos
   const nb = lite ? 60 : 140, bg = new T.IcosahedronGeometry(1, 1), bm = new T.MeshStandardMaterial({ color: '#ffffff', roughness: .85, flatShading: true }), bi = new T.InstancedMesh(bg, bm, nb);
   for (let k = 0; k < nb; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() < .5 ? -1 : 1) * (s.w * (.75 + rnd() * .5)), P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + .2; const z = .7 + rnd() * 1.2;
     qt.setFromEuler(new T.Euler(0, rnd() * 6, 0)); m4.compose(P, qt, sc.set(z * 1.3, z * .8, z * 1.2)); bi.setMatrixAt(k, m4); bi.setColorAt(k, col.setHSL(.26 + rnd() * .07, .5, .22 + rnd() * .1)); }
-  bi.castShadow = !lite; bi.receiveShadow = !lite; scene.add(bi);
+  bi.castShadow = !lite; bi.receiveShadow = !lite; G.bushes = bi; scene.add(bi);
   // troncos caídos
   const lg = new T.CylinderGeometry(.45, .55, 1, 10); lg.rotateZ(Math.PI / 2); const lm = new T.MeshStandardMaterial({ color: '#6a4a30', roughness: .95 });
   for (let k = 0; k < 10; k++) { const u = .05 + k * .085 + rnd() * .03, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (k % 2 ? 1 : -1) * s.w * .8, m = new T.Mesh(lg, lm); m.position.copy(s.p).addScaledVector(s.r, d); m.position.y = C.groundY(i, d) + .35; m.scale.set(3 + rnd() * 3, 1, 1); m.rotation.y = rnd() * 3; m.castShadow = !lite; scene.add(m); }
@@ -518,7 +518,7 @@ function decorateForest(G) { const { C, scene, q } = G, lite = q === 'low'; let 
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); G.dust = new T.Points(pg, new T.PointsMaterial({ size: .3, map: glowTex('255,240,140'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: '#ffe680' })); scene.add(G.dust);
   // raios de sol entre as árvores
   if (!lite) for (let k = 0; k < 9; k++) { const u = .04 + k * .1 + rnd() * .04, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() - .5) * s.w, cone = new T.Mesh(new T.CylinderGeometry(1.2, 3.2, 22, 16, 1, true), new T.MeshBasicMaterial({ color: '#fff2c0', transparent: true, opacity: .07, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-    cone.position.copy(s.p).addScaledVector(s.r, d); cone.position.y = C.groundY(i, d) + 10; cone.rotation.set(.35, 0, -.3); scene.add(cone); }
+    cone.position.copy(s.p).addScaledVector(s.r, d); cone.position.y = C.groundY(i, d) + 10; cone.rotation.set(.35, 0, -.3); scene.add(cone); (G.rays = G.rays || []).push(cone); }
   // saída: trilha clara no fim
   const eu = .985, ep = place(C, eu, 0, 3), es = C.S[Math.round(eu * (C.N - 1))], ex = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0 })); ex.position.copy(ep); ex.lookAt(ep.clone().sub(es.t)); scene.add(ex); G.exit = { m: ex, p: ep, open: false };
   // árvores simples enquanto o modelo baixado carrega (ou se ele falhar)
@@ -535,7 +535,7 @@ function forestTrees(G, root) { const { scene, q } = G, lite = q === 'low', part
   const kinds = Object.keys(parts); if (!kinds.length) return; G.simpleTrees.forEach(m => scene.remove(m));
   const spots = G.treeSpots.slice(0, lite ? 90 : q === 'mid' ? 150 : 230), by = {}; spots.forEach(t => { const k = t.k < .45 ? 'pinheiro' : t.k < .88 ? 'arvore' : 'rosa'; (by[parts[k] ? k : kinds[0]] = by[parts[k] ? k : kinds[0]] || []).push(t); });
   const m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3();
-  Object.entries(by).forEach(([k, list]) => { const im = new T.InstancedMesh(parts[k].g, parts[k].m, list.length); list.forEach((t, j) => { const h = t.h * (k === 'pinheiro' ? 1.25 : 1); m4.compose(t.P, qt.setFromEuler(new T.Euler(0, t.r, 0)), sc.set(h, h, h)); im.setMatrixAt(j, m4); }); im.castShadow = !lite; im.receiveShadow = false; scene.add(im); }); }
+  Object.entries(by).forEach(([k, list]) => { const im = new T.InstancedMesh(parts[k].g, parts[k].m, list.length); list.forEach((t, j) => { const h = t.h * (k === 'pinheiro' ? 1.25 : 1); m4.compose(t.P, qt.setFromEuler(new T.Euler(0, t.r, 0)), sc.set(h, h, h)); im.setMatrixAt(j, m4); }); im.castShadow = !lite; im.receiveShadow = false; if (G.W) { [].concat(im.material).forEach(m => { if (!m.userData.sway) { G.treeMs = G.treeMs || []; G.treeMs.push(m); climaSway(m, .035); } }); seasonApply(G); } scene.add(im); }); }
 
 /* ---------- personagens da floresta ---------- */
 function makeCapivara() { const g = new T.Group(), fur = new T.MeshStandardMaterial({ color: '#6a3e20', roughness: .9 }), dark = new T.MeshStandardMaterial({ color: '#3a2416' });
@@ -613,6 +613,229 @@ function stepPrints(B, dt) { B.pt = (B.pt || 0) - dt; if (B.pt > 0) return; B.pt
 function curupiraHit(P, R) { // acertar uma cópia faz ela sumir
   let hitClone = false; G.clones.forEach(c => { if (c.alive && c.g.position.distanceTo(P.p) < R + 2) { c.alive = false; G.scene.remove(c.g); burst(c.g.position.clone().setY(c.g.position.y + 2), '#7aff5a', 30); hitClone = true; } });
   if (hitClone) { tone(900, 1500, .3, .1, 'triangle'); msg('Era uma ilusão!', 'O de verdade tem os pés virados para trás', 1600); } }
+
+/* ================= clima: horários, estações, tempo e nuvens ================= */
+// hora, céu topo, céu meio, céu baixo, cor do sol, força do sol, hemi céu, hemi chão, força hemi, neblina
+const HORAS = [
+  [0, '#04071a', '#0c1430', '#080c18', '#ffffff', 0, '#3a4a8a', '#0c100a', .2, '#0c1226'],
+  [4.5, '#070b24', '#161a3a', '#0a0e1c', '#ffffff', 0, '#3a4a8a', '#0c100a', .2, '#101630'],
+  [5.6, '#1a2450', '#6a4a6a', '#2a2a3a', '#ff8a5a', 0, '#6a6aa0', '#1a1a14', .28, '#4a3a50'],
+  [6.5, '#3a5aa8', '#ff9a6a', '#7a6a6a', '#ff9a5a', .7, '#b0a0c0', '#3a3020', .42, '#d8a888'],
+  [8.5, '#4a8ae0', '#bfe0ff', '#9ab8a0', '#ffe6c0', 1.05, '#cfe4ff', '#2c4a20', .48, '#c0d8d0'],
+  [12, '#2a6ee0', '#a8d4ff', '#a0c0a8', '#fff6e8', 1.3, '#d8ecff', '#34522a', .52, '#c8dcd8'],
+  [15.5, '#3a7ad0', '#e8d8b0', '#9fb59a', '#ffe0b0', 1.15, '#cfe4ff', '#2c4a20', .48, '#c8d4b8'],
+  [17.6, '#2a4a90', '#ff8a50', '#7a5a5a', '#ff7a40', .75, '#c0a0a0', '#3a2a1a', .4, '#d89a78'],
+  [18.6, '#1a2460', '#a04a5a', '#2a2030', '#ff5a30', .15, '#6a5a90', '#1a1410', .28, '#5a3a50'],
+  [19.6, '#0c1238', '#2a2448', '#10101e', '#ffffff', 0, '#3a4a8a', '#0c100a', .22, '#1a1a34'],
+  [24, '#04071a', '#0c1430', '#080c18', '#ffffff', 0, '#3a4a8a', '#0c100a', .2, '#0c1226']].map(r => [r[0], ...r.slice(1, 5).map(c => new T.Color(c)), r[5], new T.Color(r[6]), new T.Color(r[7]), r[8], new T.Color(r[9])]);
+const TEMPO = { sol: { n: 'Sol', i: '☀️', cl: .12 }, nublado: { n: 'Nublado', i: '☁️', cl: .8 }, chuva: { n: 'Chuva', i: '🌧️', cl: .92, rain: .75 }, tempestade: { n: 'Tempestade', i: '⛈️', cl: 1, rain: 1, storm: 1 }, neblina: { n: 'Neblina', i: '🌫️', cl: .55, fog: 1 }, neve: { n: 'Neve', i: '❄️', cl: .85, snow: 1 } };
+const ESTA = [{ n: 'Primavera', i: '🌸', p: { sol: .45, nublado: .2, chuva: .25, neblina: .1 } }, { n: 'Verão', i: '🌞', p: { sol: .55, nublado: .12, chuva: .15, tempestade: .18 } }, { n: 'Outono', i: '🍂', p: { sol: .3, nublado: .3, chuva: .2, neblina: .2 } }, { n: 'Inverno', i: '⛄', p: { sol: .3, nublado: .25, neve: .35, neblina: .1 } }];
+const HORA_OPTS = [['ciclo', 'O dia passa sozinho'], ['real', 'Igual ao relógio do aparelho'], ['3', 'Madrugada'], ['6.2', 'Nascer do sol'], ['9', 'Manhã'], ['12', 'Meio-dia'], ['15', 'Tarde'], ['18', 'Pôr do sol'], ['21', 'Noite'], ['0', 'Meia-noite']];
+const brSeason = () => { const m = new Date().getMonth(); return m === 11 || m < 2 ? 1 : m < 5 ? 2 : m < 8 ? 3 : 0; }; // estações do Brasil
+const periodo = h => h < 1 || h >= 23 ? 'Meia-noite' : h < 5 ? 'Madrugada' : h < 7 ? 'Nascer do sol' : h < 11 ? 'Manhã' : h < 13 ? 'Meio-dia' : h < 17 ? 'Tarde' : h < 19 ? 'Pôr do sol' : 'Noite';
+const hsh = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function lsave(f) { let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } f(s); try { localStorage.setItem('lume', JSON.stringify(s)); } catch (e) { } }
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }
+
+function climaInit(G) { let sv = {}; try { sv = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { }
+  const cfg = Object.assign({ hora: 'ciclo', est: 'auto', tempo: 'auto', min: 12 }, sv.clima || {}), ck = sv.climaT || { t: 7.5, day: 0, s0: brSeason() };
+  const W = G.W = { cfg, t: ck.t, day: ck.day, s0: ck.s0 ?? brSeason(), season: 0, sPrev: -1, sBlend: 1, weather: 'sol', wTimer: 30, cur: { cl: .12, rain: 0, snow: 0, fog: 0, storm: 0 }, wet: 0, snowAcc: 0, wind: .3, flash: 0, night: 0, dayK: 1,
+    fx: { espd: 1, det: 13, rech: 1, grip: 1 }, lumeK: 1, per: '', hudT: 0, saveT: 0, u: { uTime: { value: 0 }, uWind: { value: .4 } }, v: {}, said: {}, prevRain: 0, rainbow: 0, boltT: 8, warned: false };
+  W.season = seasonNow(W); W.weather = cfg.tempo !== 'auto' ? cfg.tempo : pickWeather(W.season); setCurTo(W);
+  // relógio na tela
+  const clk = G.ui.querySelector('.clk'); clk.onclick = e => { e.stopPropagation(); climaPanel(); };
+  if (!G.C.open) return; // na caverna só o relógio
+  const { scene, q } = G, lite = q === 'low', v = W.v;
+  // céu novo com sol, estrelas e nuvens
+  G.sky.material = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color() }, mid: { value: new T.Color() }, bot: { value: new T.Color() }, sunCol: { value: new T.Color() }, sunDir: { value: new V3(0, 1, 0) }, stars: { value: 0 }, time: { value: 0 }, cloud: { value: 0 }, flash: { value: 0 } },
+    vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform vec3 top,mid,bot,sunCol,sunDir;uniform float stars,time,cloud,flash;varying vec3 vP;
+      float h1(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+      void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=h>0.?mix(mid,top,pow(clamp(h*1.6,0.,1.),.7)):mix(mid,bot,clamp(-h*4.,0.,1.));
+        float sd=max(dot(d,sunDir),0.);c+=sunCol*(pow(sd,6.)*.3+pow(sd,90.)*.6)*(1.-cloud*.75);
+        if(stars>.01&&h>0.){vec3 q=floor(d*280.);float s=step(.9968,h1(q));float tw=.55+.45*sin(time*(2.+h1(q+3.)*4.)+h1(q+1.)*40.);c+=vec3(.9,.95,1.)*s*tw*stars*(1.-cloud)*smoothstep(0.,.25,h);
+          float mw=exp(-pow((d.x*.6+d.z*.8)*3.2,2.))*smoothstep(.05,.6,h);c+=vec3(.12,.12,.2)*mw*stars*(1.-cloud);}
+        c=mix(c,vec3(.85,.88,1.),flash);gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }` });
+  G.sky.renderOrder = -10; G.sky.frustumCulled = false;
+  // lua com fases
+  const phase = W.day % 8; v.moon = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(128, 128, (x, w) => { x.fillStyle = '#f2f0e6'; x.beginPath(); x.arc(64, 64, 50, 0, 6.28); x.fill(); x.fillStyle = 'rgba(150,150,140,.35)'; [[48, 50, 10], [78, 70, 7], [60, 86, 8], [82, 44, 5]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 6.28); x.fill(); });
+    if (phase !== 4) { x.globalCompositeOperation = 'destination-out'; const off = (phase < 4 ? 1 - phase / 4 : (phase - 4) / 4) * 100 * (phase < 4 ? 1 : -1); x.beginPath(); x.arc(64 - off, 64, 52, 0, 6.28); x.fill(); } }), transparent: true, depthWrite: false, fog: false })); v.moon.scale.set(22, 22, 1); scene.add(v.moon);
+  const mg = new T.Sprite(new T.SpriteMaterial({ map: glowTex('170,190,255'), transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: .5 })); mg.scale.set(70, 70, 1); scene.add(mg); v.moonGlow = mg;
+  // nuvens
+  const puff = canvasTex(128, 128, (x) => { for (let k = 0; k < 9; k++) { const cx = 30 + Math.random() * 68, cy = 40 + Math.random() * 48, r = 18 + Math.random() * 26, g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } });
+  v.clouds = []; const NC = lite ? 12 : 30; for (let k = 0; k < NC; k++) { const g = new T.Group(), m = new T.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, fog: false, opacity: 0 }), np = lite ? 4 : 7;
+    for (let j = 0; j < np; j++) { const s = new T.Sprite(m), z = 22 + Math.random() * 26; s.scale.set(z * 1.6, z, 1); s.position.set((Math.random() - .5) * 60, (Math.random() - .5) * 8, (Math.random() - .5) * 30); g.add(s); }
+    g.userData = { a: hsh(k) * 6.28, R: 120 + hsh(k + 9) * 110, h: 55 + hsh(k + 3) * 40, m }; scene.add(g); v.clouds.push(g); }
+  // aurora (inverno, noite)
+  const aur = canvasTex(4, 128, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(60,255,160,0)'); g.addColorStop(.25, 'rgba(60,255,160,.8)'); g.addColorStop(.6, 'rgba(120,120,255,.5)'); g.addColorStop(1, 'rgba(200,80,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  v.aurora = []; for (let k = 0; k < 3; k++) { const m = new T.Mesh(new T.PlaneGeometry(300, 60, 40, 1), new T.MeshBasicMaterial({ map: aur, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.userData.base = m.geometry.attributes.position.array.slice(); m.userData.k = k; scene.add(m); v.aurora.push(m); }
+  // arco-íris
+  const rb = canvasTex(256, 256, (x) => { const cs = ['#ff3030', '#ff9a20', '#ffe830', '#40d040', '#3090ff', '#4a40c0', '#9a40d0']; cs.forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 2.6; x.globalAlpha = .9; x.beginPath(); x.arc(128, 128, 111 + i * 2.4, 0, 6.28); x.stroke(); }); });
+  v.rainbow = new T.Mesh(new T.CircleGeometry(160, 64, 0, Math.PI), new T.MeshBasicMaterial({ map: rb, transparent: true, opacity: 0, depthWrite: false, fog: false, side: T.DoubleSide })); scene.add(v.rainbow);
+  // chuva
+  const NR = lite ? 700 : 2400, rp = new Float32Array(NR * 6); for (let k = 0; k < NR; k++) { rp[k * 6] = (Math.random() - .5) * 50; rp[k * 6 + 1] = Math.random() * 30; rp[k * 6 + 2] = (Math.random() - .5) * 50; }
+  const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(rp, 3)); v.rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: '#a8c4e8', transparent: true, opacity: 0, depthWrite: false })); v.rain.frustumCulled = false; v.rainN = NR; scene.add(v.rain);
+  v.splash = []; const sg = new T.RingGeometry(.06, .13, 12); sg.rotateX(-Math.PI / 2); for (let k = 0; k < 40; k++) { const m = new T.Mesh(sg, new T.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0, depthWrite: false })); m.userData.t = 1; scene.add(m); v.splash.push(m); }
+  // neve
+  const NS = lite ? 600 : 2000, sp = new Float32Array(NS * 3); for (let k = 0; k < NS; k++) { sp[k * 3] = (Math.random() - .5) * 50; sp[k * 3 + 1] = Math.random() * 30; sp[k * 3 + 2] = (Math.random() - .5) * 50; }
+  const sgeo = new T.BufferGeometry(); sgeo.setAttribute('position', new T.BufferAttribute(sp, 3)); v.snow = new T.Points(sgeo, new T.PointsMaterial({ size: .22, map: glowTex('255,255,255'), transparent: true, opacity: 0, depthWrite: false, color: '#ffffff' })); v.snow.frustumCulled = false; v.snowN = NS; v.snowSeed = Float32Array.from({ length: NS }, () => Math.random() * 6.28); scene.add(v.snow);
+  // folhas e pétalas caindo
+  const NL = lite ? 150 : 420, lp = new Float32Array(NL * 3), lc = new Float32Array(NL * 3); for (let k = 0; k < NL; k++) { lp[k * 3] = (Math.random() - .5) * 40; lp[k * 3 + 1] = Math.random() * 14; lp[k * 3 + 2] = (Math.random() - .5) * 40; }
+  const lgeo = new T.BufferGeometry(); lgeo.setAttribute('position', new T.BufferAttribute(lp, 3)); lgeo.setAttribute('color', new T.BufferAttribute(lc, 3));
+  const leafTex = canvasTex(32, 32, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(16, 16, 13, 7, .6, 0, 6.28); x.fill(); });
+  v.leaves = new T.Points(lgeo, new T.PointsMaterial({ size: .35, map: leafTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, alphaTest: .1 })); v.leaves.frustumCulled = false; v.leavesN = NL; v.leafSeed = Float32Array.from({ length: NL }, () => Math.random() * 6.28); scene.add(v.leaves); v.leafSeason = -1;
+  // poças
+  const C = G.C; v.puddles = []; for (let k = 0; k < (lite ? 10 : 18); k++) { const u = .03 + hsh(k + 40) * .94, i = Math.round(u * (C.N - 1)), d = (hsh(k + 41) - .5) * 5, m = new T.Mesh(new T.CircleGeometry(.8 + hsh(k) * 1.4, 20), new T.MeshStandardMaterial({ color: '#1a2a3a', metalness: .9, roughness: .06, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.rotation.x = -Math.PI / 2; m.scale.y = .7 + hsh(k + 2) * .5; m.position.copy(place(C, u, d)); m.position.y += .04; scene.add(m); v.puddles.push(m); }
+  // neve acumulada no chão (cobertura)
+  v.snowCover = new T.Mesh(C.mesh.geometry, new T.MeshStandardMaterial({ color: '#f4f8ff', roughness: .85, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: T.DoubleSide })); scene.add(v.snowCover);
+  // bonecos de neve
+  v.snowmen = [.12, .4, .66].map((u, k) => { const g = new T.Group(), w = new T.MeshStandardMaterial({ color: '#f6f8ff', roughness: .9 }); [[0, .7, .7], [0, 1.65, .5], [0, 2.35, .35]].forEach(([x, y, r]) => { const b = new T.Mesh(new T.SphereGeometry(r, 14, 10), w); b.position.set(x, y, 0); b.castShadow = true; g.add(b); });
+    const nose = new T.Mesh(new T.ConeGeometry(.07, .35, 8), new T.MeshStandardMaterial({ color: '#ff7a1a' })); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.35, .45); g.add(nose); const em = new T.MeshBasicMaterial({ color: '#1a1a1a' }); for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.05, 6, 4), em); e.position.set(s * .12, 2.45, .3); g.add(e); }
+    const hat = new T.Mesh(new T.CylinderGeometry(.22, .25, .35, 12), new T.MeshStandardMaterial({ color: '#2a2a3a' })); hat.position.y = 2.75; g.add(hat); const sc = new T.Mesh(new T.TorusGeometry(.42, .08, 6, 16), new T.MeshStandardMaterial({ color: ['#e0303a', '#3a7ae0', '#30b050'][k] })); sc.rotation.x = Math.PI / 2; sc.position.y = 2; g.add(sc);
+    const i = Math.round(u * (C.N - 1)), d = (k % 2 ? 1 : -1) * C.S[i].w * .5; g.position.copy(place(C, u, d)); g.lookAt(place(C, u - .02, 0)); g.scale.setScalar(.001); g.visible = false; scene.add(g); return g; });
+  // montinhos de folhas (outono)
+  { const n = lite ? 25 : 50, im = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .9, flatShading: true }), n), m4 = new T.Matrix4(), col = new T.Color();
+    for (let k = 0; k < n; k++) { const u = hsh(k + 70), i = Math.round(u * (C.N - 1)), d = (hsh(k + 71) < .5 ? -1 : 1) * C.S[i].w * (.55 + hsh(k + 72) * .4), P = place(C, u, d); const z = .5 + hsh(k + 73) * .7; m4.compose(P, new T.Quaternion().setFromEuler(new T.Euler(0, hsh(k) * 6, 0)), new V3(z * 1.4, z * .35, z * 1.2)); im.setMatrixAt(k, m4); im.setColorAt(k, col.set(['#d8641a', '#c03a1a', '#e8a020', '#a05a20'][k % 4])); }
+    im.visible = false; scene.add(im); v.piles = im; }
+  // pássaros
+  v.birds = []; const bm = new T.LineBasicMaterial({ color: '#2a2a30', transparent: true, opacity: 0 }); for (let k = 0; k < 8; k++) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); const l = new T.Line(g, bm); l.frustumCulled = false; l.userData = { a: hsh(k + 90) * 6.28, R: 14 + hsh(k + 91) * 25, h: 16 + hsh(k + 92) * 14, s: .25 + hsh(k + 93) * .2, ph: hsh(k) * 6 }; scene.add(l); v.birds.push(l); } v.birdM = bm;
+  // borboletas
+  v.flies = []; for (let k = 0; k < (lite ? 6 : 14); k++) { const g = new T.Group(), m = new T.MeshBasicMaterial({ color: ['#ffd23a', '#ff8ac8', '#7ad0ff', '#ffffff', '#ff9a4a'][k % 5], side: T.DoubleSide, transparent: true });
+    for (const s of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(.22, .18), m); w.geometry.translate(.11, 0, 0); w.userData.s = s; if (s < 0) w.rotation.y = Math.PI; g.add(w); } g.userData = { a: hsh(k + 120) * 6.28, r: 3 + hsh(k + 121) * 9, h: .7 + hsh(k + 122) * 1.8, ph: hsh(k) * 9, m }; g.visible = false; scene.add(g); v.flies.push(g); }
+  // estrelas cadentes e raios
+  v.meteors = []; v.bolts = [];
+  // grama e árvores balançando com o vento
+  if (G.grass) climaSway(G.grass.material, .35);
+  // sons de chuva e vento
+  if (SFX.c) { const mk = (f, type, qv) => { const C2 = SFX.c, b = C2.createBuffer(1, C2.sampleRate * 2, C2.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = C2.createBufferSource(); s.buffer = b; s.loop = true; const fl = C2.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = qv; const g = C2.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(SFX.m); s.start(); return { s, g }; };
+    try { v.sRain = mk(1400, 'bandpass', .4); v.sWind = mk(380, 'lowpass', .8); } catch (e) { } }
+  v.sfxT = 0; v.crT = 1; v.owlT = 20; seasonApply(G, true);
+}
+function climaSway(m, k) { if (!m || m.userData.sway) return; m.userData.sway = 1; const U = G.W.u; m.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime; sh.uniforms.uWind = U.uWind;
+  sh.vertexShader = 'uniform float uTime;uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float swH = max(position.y, 0.); vec2 swP = vec2(0.);
+    #ifdef USE_INSTANCING
+      swP = instanceMatrix[3].xz;
+    #endif
+    float swA = sin(uTime * (1.6 + uWind) + swP.x * .21 + swP.y * .17) + .4 * sin(uTime * 3.1 + swP.x * .5);
+    transformed.x += swA * swH * swH * ${k.toFixed(3)} * (.3 + uWind); transformed.z += swA * swH * swH * ${(k * .6).toFixed(3)} * (.3 + uWind);`); }; m.needsUpdate = true; }
+function seasonNow(W) { const e = W.cfg.est; if (e === 'auto') return (W.s0 + Math.floor(W.day / 2)) % 4; if (e === 'real') return brSeason(); return +e; }
+function pickWeather(s) { const p = ESTA[s].p; let r = Math.random(), k; for (k in p) { r -= p[k]; if (r <= 0) return k; } return 'sol'; }
+function setCurTo(W) { const tg = TEMPO[W.weather] || TEMPO.sol; ['cl', 'rain', 'snow', 'fog', 'storm'].forEach(k => W.cur[k] = tg[k] || 0); }
+function seasonApply(G, now) { const W = G.W, s = W.season, col = new T.Color(); if (!G.C.open) return; const snow = W.snowAcc;
+  const GR = [[.27, .62, .2], [.25, .7, .19], [.11, .62, .24], [.2, .18, .45]][s], BU = [[.3, .5, .22], [.28, .56, .19], [.06, .6, .3], [.25, .15, .42]][s];
+  if (G.grass) { const n = G.grass.count; for (let k = 0; k < n; k++) { col.setHSL(GR[0] + (hsh(k) - .5) * .06, GR[1], GR[2] + hsh(k + 7) * .08); col.lerp(new T.Color(.85, .9, 1), snow * .8); G.grass.setColorAt(k, col); } G.grass.instanceColor.needsUpdate = true; }
+  if (G.bushes) { const n = G.bushes.count; for (let k = 0; k < n; k++) { col.setHSL(BU[0] + (hsh(k + 3) - .5) * .07, BU[1], BU[2] + hsh(k + 5) * .1); col.lerp(new T.Color(.85, .9, 1), snow * .7); G.bushes.setColorAt(k, col); } G.bushes.instanceColor.needsUpdate = true; }
+  if (G.flowers) G.flowers.count = Math.round(G.flowersN * [1, .85, .25, 0][s] * (1 - snow));
+  const TT = ['#ffffff', '#eefde4', '#ffb070', '#e2eaff'][s]; (G.treeMs || []).forEach(m => { m.color.set(TT).lerp(new T.Color(1.7, 1.8, 1.9), snow * .6); });
+  const L = W.v; if (L.piles) L.piles.visible = s === 2;
+  if (L.leaves && L.leafSeason !== s) { L.leafSeason = s; const c = L.leaves.geometry.attributes.color, pal = s === 0 ? ['#ffc0e0', '#ffffff', '#ff8ac8'] : ['#d8641a', '#c03a1a', '#e8a020', '#a05a20']; for (let k = 0; k < L.leavesN; k++) { col.set(pal[k % pal.length]); c.setXYZ(k, col.r, col.g, col.b); } c.needsUpdate = true; } }
+
+function climaTick(dt) { const W = G.W; if (!W) return; const P = G.pl, cfg = W.cfg, v = W.v, open = G.C.open;
+  // relógio
+  const h0 = W.t; if (cfg.hora === 'ciclo') W.t += dt * 24 / (cfg.min * 60); else if (cfg.hora === 'real') { const d = new Date(); W.t = d.getHours() + d.getMinutes() / 60; } else W.t = +cfg.hora;
+  if (W.t >= 24) { W.t -= 24; W.day++; } if (cfg.hora === 'ciclo' && h0 > W.t + 12) { }
+  const t = W.t, th = (t - 6) / 12 * Math.PI, sunDir = new V3(-Math.cos(th) * .85, Math.sin(th), -.4).normalize(), elev = sunDir.y;
+  W.dayK = clamp((elev + .08) / .35, 0, 1); W.night = 1 - clamp((elev + .12) / .2, 0, 1);
+  // estação
+  const s = seasonNow(W); if (s !== W.season) { W.season = s; seasonApply(G); toast(ESTA[s].i + ' Chegou ' + ['a primavera', 'o verão', 'o outono', 'o inverno'][s] + '!'); if (cfg.tempo === 'auto') W.wTimer = 0; }
+  // tempo (troca sozinho)
+  W.wTimer -= dt; if (cfg.tempo !== 'auto') W.weather = cfg.tempo; else if (W.wTimer <= 0) { const nw = pickWeather(W.season); W.wTimer = 80 + Math.random() * 140; if (nw !== W.weather) { W.weather = nw; if (open) toast(TEMPO[nw].i + ' ' + ({ sol: 'O céu está abrindo', nublado: 'O céu ficou nublado', chuva: 'Começou a chover', tempestade: 'Vem tempestade aí!', neblina: 'Uma neblina está chegando', neve: 'Começou a nevar' })[nw]); } }
+  const tg = TEMPO[W.weather] || TEMPO.sol, rate = Math.min(1, dt * (W.fast > 0 ? .8 : .06)); W.fast -= dt; ['cl', 'rain', 'snow', 'fog', 'storm'].forEach(k => W.cur[k] = lerp(W.cur[k], tg[k] || 0, rate)); const cu = W.cur;
+  W.wet = clamp(W.wet + (cu.rain > .2 ? dt * .04 * cu.rain : -dt * .008), 0, 1); const sa = W.snowAcc; W.snowAcc = clamp(W.snowAcc + (cu.snow > .3 ? dt * .03 : -dt * .006 * (W.season === 3 ? .3 : 1)), 0, 1); if (Math.abs(W.snowAcc - (W.saApplied || 0)) > .03) { W.saApplied = W.snowAcc; seasonApply(G); }
+  W.wind = .25 + cu.cl * .25 + cu.storm * .9 + cu.rain * .25; W.u.uTime.value = G.t; W.u.uWind.value = W.wind;
+  // efeitos no jogo
+  if (open) { W.fx.espd = 1 + .15 * W.night; W.fx.det = 13 * (1 - .45 * cu.fog); W.fx.rech = 1 - .3 * cu.rain; W.fx.grip = 1 - .5 * W.snowAcc; W.lumeK = 1 + .9 * W.night;
+    if (W.dayK > .9 && cu.cl < .4 && t > 10.5 && t < 13.5 && P.hp < P.max && !G.dead) P.hp = Math.min(P.max, P.hp + 1.2 * dt); }
+  // período do dia
+  const pn = periodo(t); if (pn !== W.per) { if (W.per && open) toast(({ 'Nascer do sol': '🌅 O sol está nascendo', 'Manhã': '🌤️ Bom dia!', 'Meio-dia': '☀️ Meio-dia: o sol do meio-dia cura a sua luz', 'Tarde': '🌇 Boa tarde', 'Pôr do sol': '🌆 O sol está se pondo', 'Noite': '🌙 Anoiteceu: as sombras ficam mais rápidas', 'Meia-noite': '🌌 Meia-noite', 'Madrugada': '🦉 Madrugada' })[pn]); W.per = pn; }
+  // relógio na tela
+  W.hudT -= dt; if (W.hudT <= 0) { W.hudT = .5; const hh = Math.floor(t), mm = Math.floor((t - hh) * 60), ic = W.night > .5 && W.weather === 'sol' ? '🌙' : tg.i; const el = G.ui.querySelector('.clk');
+    el.innerHTML = '<b></b><small></small>'; el.firstChild.textContent = ic + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); el.children[1].textContent = open ? ESTA[W.season].n + ' · ' + tg.n : 'Lá fora: ' + periodo(t).toLowerCase(); }
+  W.saveT -= dt; if (W.saveT <= 0) { W.saveT = 5; lsave(s2 => { s2.climaT = { t: W.t, day: W.day, s0: W.s0 }; }); }
+  if (!open) return;
+  // ---- luz e céu ----
+  let i = 0; while (i < HORAS.length - 2 && HORAS[i + 1][0] <= t) i++; const A = HORAS[i], B = HORAS[i + 1], k = clamp((t - A[0]) / (B[0] - A[0]), 0, 1), U = G.sky.material.uniforms;
+  const gray = c => { const l = c.r * .3 + c.g * .59 + c.b * .11; return new T.Color(l, l, l); }, cloudy = c => c.lerp(gray(c).multiplyScalar(.75 - .35 * cu.storm), cu.cl * .7);
+  U.top.value.copy(A[1]).lerp(B[1], k); cloudy(U.top.value); U.mid.value.copy(A[2]).lerp(B[2], k); cloudy(U.mid.value); U.bot.value.copy(A[3]).lerp(B[3], k); cloudy(U.bot.value);
+  const sunC = A[4].clone().lerp(B[4], k); U.sunCol.value.copy(sunC); U.sunDir.value.copy(sunDir); U.stars.value = W.night; U.time.value = G.t; U.cloud.value = cu.cl; U.flash.value = W.flash;
+  const sunI = lerp(A[5], B[5], k) * (1 - .75 * cu.cl) * (1 - .5 * cu.storm) * [1, 1.08, .95, .85][W.season];
+  const Lt = G.sun, moonDir = sunDir.clone().negate(); moonDir.y = Math.abs(moonDir.y) * .9 + .1; moonDir.normalize();
+  if (elev > -.03) { Lt.color.copy(sunC); Lt.intensity = sunI; Lt.position.copy(P.p).addScaledVector(sunDir, 60); } else { Lt.color.set('#8fa8ff'); Lt.intensity = .32 * (1 - .85 * cu.cl) * W.night; Lt.position.copy(P.p).addScaledVector(moonDir, 60); }
+  Lt.target.position.copy(P.p); Lt.castShadow = (G.q === 'high' || G.q === '4k') && Lt.intensity > .08;
+  if (G.hemi) { G.hemi.color.copy(A[6]).lerp(B[6], k); G.hemi.groundColor.copy(A[7]).lerp(B[7], k); G.hemi.intensity = lerp(A[8], B[8], k) * (1 + .25 * cu.cl - .3 * cu.storm) + W.flash * 2.5; }
+  const fc = A[9].clone().lerp(B[9], k); cloudy(fc); fc.lerp(new T.Color(.6, .62, .64).multiplyScalar(.3 + .7 * W.dayK), cu.fog * .6); G.scene.fog.color.copy(fc); G.scene.fog.density = (G.q === 'low' ? .018 : .012) + cu.fog * .045 + cu.rain * .01 + cu.snow * .014;
+  G.sky.position.copy(G.camera.position);
+  G.sunDisc.position.copy(G.camera.position).addScaledVector(sunDir, 250); G.sunDisc.material.color.copy(sunC); G.sunDisc.material.opacity = clamp(elev * 6 + .3, 0, 1) * (1 - .85 * cu.cl);
+  v.moon.position.copy(G.camera.position).addScaledVector(moonDir, 240); v.moon.material.opacity = W.night * (1 - .9 * cu.cl); v.moonGlow.position.copy(v.moon.position); v.moonGlow.material.opacity = .35 * v.moon.material.opacity;
+  W.flash = Math.max(0, W.flash - dt * 4);
+  // vagalumes e chama brilham mais à noite
+  (G.rays || []).forEach(r => { r.material.opacity = .07 * W.dayK * (1 - cu.cl); r.visible = r.material.opacity > .004; }); if (G.dust) { G.dust.material.opacity = .35 + .65 * W.night; G.dust.material.size = .3 + .25 * W.night; }
+  // nuvens
+  const cc = new T.Color(1, 1, 1).multiplyScalar(.12 + .88 * W.dayK).lerp(sunC, (1 - Math.abs(elev * 3 - .45) > .5 && elev > -.1 && elev < .35 ? .45 : 0)); cc.multiplyScalar(1 - .6 * cu.storm - .25 * cu.rain);
+  const active = v.clouds.length * (.15 + .85 * cu.cl); v.clouds.forEach((g, j) => { const d = g.userData; d.a += dt * (.002 + W.wind * .006) * (1 + (j % 3) * .2); g.position.set(P.p.x + Math.cos(d.a) * d.R, P.p.y + d.h - cu.storm * 15, P.p.z + Math.sin(d.a) * d.R); d.m.color.copy(cc); d.m.opacity = lerp(d.m.opacity, j < active ? .5 + .45 * cu.cl : 0, Math.min(1, dt * .6)); g.visible = d.m.opacity > .01; });
+  // aurora
+  const au = W.season === 3 ? W.night * (1 - cu.cl) : 0; v.aurora.forEach(m => { m.visible = au > .02; if (!m.visible) return; const kk = m.userData.k, a = m.geometry.attributes.position, b = m.userData.base; for (let n = 0; n < a.count; n++) { const x = b[n * 3]; a.setZ(n, Math.sin(x * .02 + G.t * .3 + kk) * 18 + Math.sin(x * .05 - G.t * .5) * 6); } a.needsUpdate = true;
+    m.position.copy(G.camera.position).add(new V3(-40 + kk * 40, 85 + kk * 8, -190 + kk * 15)); m.lookAt(G.camera.position.x, m.position.y, G.camera.position.z); m.material.opacity = au * (.5 + .3 * Math.sin(G.t * .7 + kk)); });
+  // arco-íris depois da chuva
+  if (W.prevRain > .45 && cu.rain < .2 && W.dayK > .6) { W.rainbow = 50; toast('🌈 Olha o arco-íris!'); } W.prevRain = cu.rain > .45 ? cu.rain : (cu.rain < .2 ? 0 : W.prevRain);
+  W.rainbow -= dt; const rbo = clamp(Math.min(W.rainbow / 8, (50 - W.rainbow) / 6), 0, 1) * .5 * W.dayK; v.rainbow.visible = rbo > .01; if (v.rainbow.visible) { const away = new V3(-sunDir.x, 0, -sunDir.z).normalize(); v.rainbow.position.copy(G.camera.position).addScaledVector(away, 220); v.rainbow.position.y -= 25; v.rainbow.lookAt(G.camera.position.x, v.rainbow.position.y, G.camera.position.z); v.rainbow.material.opacity = rbo; }
+  // chuva
+  const cam = G.camera.position, rv = v.rain.geometry.attributes.position.array, nR = Math.floor(v.rainN * clamp(cu.rain * 1.2, 0, 1)), wx = W.wind * 4, sp = 26;
+  v.rain.visible = nR > 0; v.rain.material.opacity = .35 + .4 * cu.rain; if (nR) { for (let n = 0; n < nR; n++) { const o = n * 6; rv[o] += wx * dt; rv[o + 1] -= sp * dt; if (rv[o + 1] < cam.y - 10 || Math.abs(rv[o] - cam.x) > 25 || Math.abs(rv[o + 2] - cam.z) > 25) { rv[o] = cam.x + (Math.random() - .5) * 50; rv[o + 1] = cam.y + 8 + Math.random() * 22; rv[o + 2] = cam.z + (Math.random() - .5) * 50; } rv[o + 3] = rv[o] - wx * .04; rv[o + 4] = rv[o + 1] + .7; rv[o + 5] = rv[o + 2]; } v.rain.geometry.attributes.position.needsUpdate = true; v.rain.geometry.setDrawRange(0, nR * 2); }
+  v.splash.forEach(m => { const d = m.userData; d.t += dt * 2.5; if (d.t >= 1 && cu.rain > .15 && Math.random() < cu.rain * .5) { d.t = 0; const a = Math.random() * 6.28, r = Math.random() * 9, p = P.p.clone().add(new V3(Math.cos(a) * r, 0, Math.sin(a) * r)), lo = locate(G.C, p, P.li); m.position.set(p.x, G.C.groundY(lo.i, lo.d) + .05, p.z); } m.scale.setScalar(.6 + d.t * 1.6); m.material.opacity = d.t < 1 ? (1 - d.t) * .3 : 0; });
+  // neve caindo
+  const sv = v.snow.geometry.attributes.position.array, nS = Math.floor(v.snowN * cu.snow); v.snow.visible = nS > 0; v.snow.material.opacity = .9 * Math.min(1, cu.snow * 1.5);
+  if (nS) { for (let n = 0; n < nS; n++) { const o = n * 3, sd = v.snowSeed[n]; sv[o] += (Math.sin(G.t * .8 + sd) * .6 + W.wind * 1.5) * dt; sv[o + 1] -= (1.4 + (sd % 1)) * dt; sv[o + 2] += Math.cos(G.t * .7 + sd) * .5 * dt; if (sv[o + 1] < cam.y - 8 || Math.abs(sv[o] - cam.x) > 25 || Math.abs(sv[o + 2] - cam.z) > 25) { sv[o] = cam.x + (Math.random() - .5) * 50; sv[o + 1] = cam.y + 6 + Math.random() * 18; sv[o + 2] = cam.z + (Math.random() - .5) * 50; } } v.snow.geometry.attributes.position.needsUpdate = true; v.snow.geometry.setDrawRange(0, nS); }
+  // folhas (outono) e pétalas (primavera)
+  const la = W.season === 2 ? .9 : W.season === 0 ? .55 : 0, nL = Math.floor(v.leavesN * la), lv = v.leaves.geometry.attributes.position.array; v.leaves.visible = nL > 0; v.leaves.material.opacity = lerp(v.leaves.material.opacity, la ? .95 : 0, dt);
+  if (nL) { for (let n = 0; n < nL; n++) { const o = n * 3, sd = v.leafSeed[n]; lv[o] += (Math.sin(G.t * 1.3 + sd) * 1.2 + W.wind * 2) * dt; lv[o + 1] -= (.8 + Math.sin(G.t * 2 + sd) * .4) * dt; lv[o + 2] += Math.cos(G.t * 1.1 + sd * 2) * dt; if (lv[o + 1] < P.p.y - 3 || Math.abs(lv[o] - P.p.x) > 20 || Math.abs(lv[o + 2] - P.p.z) > 20) { lv[o] = P.p.x + (Math.random() - .5) * 40; lv[o + 1] = P.p.y + 4 + Math.random() * 10; lv[o + 2] = P.p.z + (Math.random() - .5) * 40; } } v.leaves.geometry.attributes.position.needsUpdate = true; v.leaves.geometry.setDrawRange(0, nL); }
+  // chão molhado, poças, neve no chão, bonecos de neve
+  const gm = G.C.mesh.material; gm.roughness = .95 - .45 * W.wet; gm.color.setRGB(1, 1, 1).multiplyScalar(1 - .3 * W.wet); if (W.season === 2) gm.color.multiply(new T.Color(1, .9, .75));
+  v.puddles.forEach(m => { m.material.opacity = W.wet * .85; m.visible = W.wet > .03; });
+  v.snowCover.material.opacity = W.snowAcc * .88; v.snowCover.visible = W.snowAcc > .01;
+  v.snowmen.forEach(g => { const tgt = W.snowAcc > .35 ? 1 : 0; g.userData.k = lerp(g.userData.k || 0, tgt, dt * .8); g.visible = g.userData.k > .02; g.scale.setScalar(Math.max(.001, g.userData.k)); });
+  // pássaros de dia
+  const bo = W.dayK * (1 - cu.rain) * (1 - cu.storm) * (cu.cl < .9 ? 1 : 0); v.birdM.opacity = lerp(v.birdM.opacity, bo > .3 ? .85 : 0, dt); v.birds.forEach(l => { const d = l.userData; d.a += dt * d.s; const cx = P.p.x + Math.cos(d.a) * d.R, cz = P.p.z + Math.sin(d.a) * d.R, cy = P.p.y + d.h, f = Math.sin(G.t * 9 + d.ph) * .45, dx = -Math.sin(d.a), dz = Math.cos(d.a), px = -dz, pz = dx, a = l.geometry.attributes.position;
+    a.setXYZ(0, cx + px * .9 - dx * .3, cy + f, cz + pz * .9 - dz * .3); a.setXYZ(1, cx, cy, cz); a.setXYZ(2, cx - px * .9 - dx * .3, cy + f, cz - pz * .9 - dz * .3); a.needsUpdate = true; l.visible = v.birdM.opacity > .02; });
+  // borboletas (primavera e verão)
+  const fo = (W.season < 2 ? 1 : 0) * (W.dayK > .4 ? 1 : 0) * (cu.rain < .2 ? 1 : 0); v.flies.forEach(g => { const d = g.userData; g.visible = !!fo; if (!fo) return; d.a += dt * (.4 + (d.ph % 1) * .3); d.ph += dt; g.position.set(P.p.x + Math.cos(d.a) * d.r + Math.sin(d.ph * 1.3) * .8, P.p.y - .6 + d.h + Math.sin(d.ph * 2.1) * .4, P.p.z + Math.sin(d.a) * d.r); g.rotation.y = -d.a; const fl = Math.sin(G.t * 18 + d.ph) * 1.1; g.children.forEach(w => { w.rotation.y = (w.userData.s < 0 ? Math.PI - fl : fl); }); });
+  // estrelas cadentes
+  if (W.night > .8 && cu.cl < .4 && Math.random() < dt / 9) { const a = Math.random() * 6.28, p0 = cam.clone().add(new V3(Math.cos(a) * 180, 110 + Math.random() * 40, Math.sin(a) * 180)), dir = new V3(Math.random() - .5, -.35, Math.random() - .5).normalize(), g = new T.BufferGeometry().setFromPoints([p0, p0.clone().addScaledVector(dir, 14)]), l = new T.Line(g, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, fog: false })); G.scene.add(l); v.meteors.push({ l, dir, t: 0 }); }
+  v.meteors = v.meteors.filter(m => { m.t += dt; m.l.position.addScaledVector(m.dir, dt * 120); m.l.material.opacity = 1 - m.t / .9; if (m.t > .9) { G.scene.remove(m.l); return false; } return true; });
+  // raios na tempestade
+  if (cu.storm > .6) { W.boltT -= dt; if (W.boltT <= 0) { W.boltT = 5 + Math.random() * 7; if (Math.random() < .5 || G.dlg || G.dead) { W.flash = .8; setTimeout(() => noiseHit(2.4, 160, .8), 500 + Math.random() * 1500); }
+      else { const a = Math.random() * 6.28, r = 1 + Math.random() * 5, p = P.p.clone().add(new V3(Math.cos(a) * r, 0, Math.sin(a) * r)), lo = locate(G.C, p, P.li); p.y = G.C.groundY(lo.i, lo.d) + .08; const ring = new T.Mesh(new T.RingGeometry(2, 2.4, 32), new T.MeshBasicMaterial({ color: '#ffe23a', transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.copy(p); G.scene.add(ring); v.bolts.push({ p, ring, t: 0, hit: false });
+        if (!W.warned) { W.warned = true; msg('Raios!', 'Saia do círculo amarelo', 2000); } tone(900, 1400, .5, .06, 'triangle'); } } }
+  v.bolts = v.bolts.filter(b => { b.t += dt; b.ring.material.opacity = .5 + .4 * Math.sin(b.t * 20); if (b.t > 1.3 && !b.hit) { b.hit = true; G.scene.remove(b.ring); const pts = [], top = b.p.clone().add(new V3(0, 60, 0)); for (let n = 0; n <= 12; n++) { const q = top.clone().lerp(b.p, n / 12); if (n && n < 12) q.add(new V3((Math.random() - .5) * 3, 0, (Math.random() - .5) * 3)); pts.push(q); }
+      b.l = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: '#f4f6ff', transparent: true, fog: false })); G.scene.add(b.l); W.flash = 1; sBoom(); noiseHit(1.8, 900, .5); G.shake = .5; burst(b.p.clone().setY(b.p.y + .3), '#fff6a0', 30);
+      if (Math.hypot(P.p.x - b.p.x, P.p.z - b.p.z) < 2.4 && P.p.y - b.p.y < 6) hurt(20, b.p); }
+    if (b.hit) { b.l.material.opacity = Math.max(0, 1 - (b.t - 1.3) * 4); if (b.t > 1.6) { G.scene.remove(b.l); return false; } } return true; });
+  // sons
+  v.sfxT -= dt; if (v.sfxT <= 0 && SFX.c) { v.sfxT = .25; const ct = SFX.c.currentTime; if (v.sRain) v.sRain.g.gain.setTargetAtTime(cu.rain * .32, ct, .4); if (v.sWind) v.sWind.g.gain.setTargetAtTime(Math.max(0, W.wind - .35) * .3, ct, .5); }
+  if (W.night > .6 && cu.rain < .3) { v.crT -= dt; if (v.crT <= 0) { v.crT = .4 + Math.random() * 1.4; const f = 4200 + Math.random() * 600; [0, 60, 120].forEach(ms => setTimeout(() => tone(f, f * 1.02, .03, .015, 'square'), ms)); } v.owlT -= dt; if (v.owlT <= 0) { v.owlT = 14 + Math.random() * 20; tone(440, 380, .35, .05, 'sine'); setTimeout(() => tone(420, 360, .5, .05, 'sine'), 450); } }
+}
+function climaStop() { const v = G && G.W && G.W.v; if (!v) return; [v.sRain, v.sWind].forEach(x => { try { x && x.s.stop(); } catch (e) { } }); lsave(s => { s.climaT = { t: G.W.t, day: G.W.day, s0: G.W.s0 }; }); }
+function toast(txt) { if (!G) return; const el = G.ui.querySelector('.toast'); el.textContent = txt; el.style.opacity = 1; clearTimeout(G.toastT); G.toastT = setTimeout(() => el.style.opacity = 0, 3200); }
+function climaPanel() { if (!G || G.done) return; G.paused = true; const W = G.W, cfg = W.cfg, el = G.ui.querySelector('.panel'); el.hidden = false;
+  const opt = (arr, val) => arr.map(([v, n]) => '<option value="' + v + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + n + '</option>').join('');
+  el.innerHTML = '<div><h2>Clima e horário</h2><p class="cnow"></p>' +
+    '<label>Horário<select id="cHora">' + opt(HORA_OPTS, cfg.hora) + '</select></label>' +
+    '<label>Estação<select id="cEst">' + opt([['auto', 'Muda sozinha (a cada 2 dias)'], ['real', 'A estação de agora no Brasil'], ...ESTA.map((e, i) => [String(i), e.i + ' ' + e.n])], cfg.est) + '</select></label>' +
+    '<label>Tempo<select id="cTempo">' + opt([['auto', 'Muda sozinho'], ...Object.entries(TEMPO).map(([k, x]) => [k, x.i + ' ' + x.n])], cfg.tempo) + '</select></label>' +
+    '<label>Duração do dia<select id="cMin">' + opt([[6, '6 minutos'], [12, '12 minutos'], [24, '24 minutos'], [48, '48 minutos']], cfg.min) + '</select></label>' +
+    '<button class="main">Voltar ao jogo</button></div>';
+  const now = () => { el.querySelector('.cnow').textContent = periodo(W.t) + ' · ' + ESTA[W.season].n + ' · ' + (TEMPO[W.weather] || TEMPO.sol).n + (G.C.open ? '' : ' (o clima aparece nas regiões ao ar livre)'); }; now();
+  const ch = () => { cfg.hora = el.querySelector('#cHora').value; cfg.est = el.querySelector('#cEst').value; cfg.tempo = el.querySelector('#cTempo').value; cfg.min = +el.querySelector('#cMin').value;
+    if (cfg.est !== 'auto' || W.season !== seasonNow(W)) { W.season = seasonNow(W); seasonApply(G); } if (cfg.tempo !== 'auto') { W.weather = cfg.tempo; W.fast = 3; } if (cfg.hora !== 'ciclo' && cfg.hora !== 'real') W.t = +cfg.hora; lsave(s => { s.clima = Object.assign({}, cfg); }); now(); };
+  el.querySelectorAll('select').forEach(s => s.onchange = ch); el.querySelector('button').onclick = () => pause(false); }
+const WLINES = { capi: { chuva: 'Ah, chuva! Capivara adora se molhar. Pode chover o dia todo!', tempestade: 'Que trovoada! Fique longe dos círculos amarelos, os raios caem ali.', neve: 'Brrr! Neve na floresta... meu pelo nem esquenta.', neblina: 'Com essa neblina, as sombras quase não enxergam a gente.', noite: 'De noite as sombras ficam mais rápidas. Mas os vagalumes brilham mais!', sol: 'Que dia lindo! Ao meio-dia, o sol ajuda a sua chama a crescer.' },
+  jabu: { chuva: 'Chuva deixa a barra de voo mais lenta para carregar. Devagar e sempre!', tempestade: 'Eu fico dentro do casco quando tem tempestade.', neve: 'Cuidado: na neve o chão fica escorregadio.', neblina: 'Neblina boa para se esconder.', noite: 'Gosto da noite. Dá para ver as estrelas cadentes.', sol: 'Sol bom para esquentar o casco.' } };
+function climaLine(id) { const W = G.W; if (!W || !G.C.open || !WLINES[id]) return null; const k = W.night > .6 && W.weather === 'sol' ? 'noite' : W.weather === 'nublado' ? null : W.weather; if (!k || W.said[id + k]) return null; W.said[id + k] = 1; return WLINES[id][k]; }
 
 /* ================= regiões ================= */
 function envCave(G) { const { scene, q } = G; scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022); scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4)); }

@@ -25,6 +25,14 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
   - Dona Capivara (missão: soltar 5 vagalumes presos em gaiolas de espinhos) e Seu Jabuti
   - Sombras-espinho, parede de espinhos e o chefão Curupira: corre em volta, avança deixando pegadas de fogo, joga espinhos, pula e faz as raízes subirem, e cria cópias (o verdadeiro tem os pés virados para trás)
   - Depois da caverna, o botão "Ir para a Floresta" e o "Continuar" do menu levam até ela
+- **Clima vivo, horários e estações**
+  - Dia e noite completos: nascer do sol, manhã, meio-dia, tarde, pôr do sol, noite e madrugada; sol e sombras se movem
+  - Lua com fases, estrelas piscando, Via Láctea, estrelas cadentes e aurora no inverno
+  - Estações do Brasil (dezembro é verão), mudando a cada 2 dias do jogo: flores e borboletas, folhas caindo e montinhos no outono, neve no chão, nas árvores e bonecos de neve no inverno
+  - Tempo: sol, nublado, chuva (poças, respingos, chão molhado, arco-íris depois), tempestade (raios e trovões), neblina e neve; nuvens que andam com o vento; grama e árvores balançando
+  - Efeitos no jogo: sombras mais rápidas à noite, chuva carrega o voo mais devagar, neve escorrega, neblina esconde você, sol do meio-dia cura e raios caem em círculos amarelos
+  - Sons de chuva, vento, grilos e coruja; Capivara e Jabuti comentam o tempo
+  - Relógio na tela; tocando nele (ou em Pausa) dá para escolher horário, estação, tempo e duração do dia
 
 ## Próximos passos
 - Próximas regiões: vila, pântano (Iara), neve, vulcão (Boitatá)
