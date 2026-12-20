@@ -25,6 +25,15 @@ Aventura 3D da **Thunderhill Games**. Você é Lume, um pequeno espírito de luz
   - Dona Capivara (missão: soltar 5 vagalumes presos em gaiolas de espinhos) e Seu Jabuti
   - Sombras-espinho, parede de espinhos e o chefão Curupira: corre em volta, avança deixando pegadas de fogo, joga espinhos, pula e faz as raízes subirem, e cria cópias (o verdadeiro tem os pés virados para trás)
   - Depois da caverna, o botão "Ir para a Floresta" e o "Continuar" do menu levam até ela
+- **Região 3: Vila do Sol Poente**
+  - Casinhas coloridas com janelas que acendem à noite, bandeirinhas de festa junina, varais, poço, cercas e caixotes
+  - Missão: acender 5 lampiões (dois no alto); Dona Galinha e Seu Bode; cavalos, bois, porcos, cachorros, gatos e coelhos soltos
+  - Chefe: Saci-Pererê, que pula numa perna só, vira redemoinho, solta redemoinhos que roubam o voo e só leva dano quando aparece
+- **Formas vivas**: encoste num bicho e solte a luz para aprender a forma dele (cachorro, gato, coelho, cavalo, boi, porco, passarinho e águia), cada uma com uma habilidade; troque em FORMA (ou T)
+- **Poderes**: Luz forte (toque duas vezes em LUZ), Pisca ilumina, Impulso (Shift) e Escudo de luz (R)
+- **Penas douradas**: 10 escondidas por região; liberam cores de chama (verde, dourada, roxa, rosa e arco-íris)
+- **Música** feita no próprio jogo para cada região, mais calma à noite e mais forte no chefe
+- **Mapa e Diário** na pausa
 - **Bichos e amigos (kit 3D A Última Luz)**
   - Na floresta: bois, porcos, cachorros (seguem você), gatos e coelhos (fogem se chegar perto), passarinhos que voam quando você se aproxima e águias planando no céu; cada um com seu som
   - Borboletas de verdade na primavera e no verão
