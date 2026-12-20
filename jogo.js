@@ -53,12 +53,12 @@ const CSS = `
 #lg .panel button{font:800 18px Nunito,sans-serif;color:#eaf6ff;background:linear-gradient(180deg,rgba(40,52,120,.9),rgba(20,24,70,.9));border:1px solid #4a5bb0;border-radius:14px;padding:12px;min-height:48px}
 #lg .panel button.main{background:linear-gradient(180deg,#7ff0ff,#3aa8e8);color:#06213a;border-color:transparent}
 #lg .fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
-#lg .clk{position:absolute;right:calc(max(14px,env(safe-area-inset-right,0px)) + 58px);top:max(12px,env(safe-area-inset-top,0px));height:48px;padding:3px 12px;border-radius:14px;background:rgba(10,14,40,.6);border:1px solid rgba(160,200,255,.35);color:#fff;font:800 16px Nunito,sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;line-height:1.1}#lg .clk small{font:700 11px Nunito,sans-serif;color:#bcd0ff}#lg .toast{position:absolute;left:50%;top:max(70px,calc(env(safe-area-inset-top,0px) + 66px));transform:translateX(-50%);background:rgba(8,12,36,.72);border:1px solid rgba(160,200,255,.3);color:#fff;font:700 15px Nunito,sans-serif;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#lg .panel label{display:flex;flex-direction:column;gap:4px;text-align:left;font:700 14px Nunito,sans-serif;color:#bcd0ff}#lg .panel select{font:700 16px Nunito,sans-serif;padding:10px;border-radius:12px;background:#141a44;color:#fff;border:1px solid #4a5bb0;min-height:44px}#lg .bDash{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 100px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 112px);font-size:11px}#lg .bShield{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 196px);font-size:11px}#lg .bForm{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 100px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 196px);font-size:11px;border-color:#b8ffb0}#lg .panel .wide{max-width:min(640px,94vw);max-height:92vh;overflow:auto}#lg .panel canvas.map{position:static;inset:auto;width:min(420px,80vw,58vh);height:auto;aspect-ratio:1;border-radius:14px;display:block;margin:0 auto;touch-action:auto}#lg .leg{font-size:12px}#lg .diary{display:grid;gap:6px;max-height:46vh;overflow:auto;text-align:left}#lg .diary div{background:rgba(30,40,100,.5);border-radius:10px;padding:8px 10px}#lg .diary b{display:block;color:#d9fbff;font:800 15px Nunito,sans-serif}#lg .diary span{color:#bcd0ff;font:600 13px Nunito,sans-serif}#lg .diary .no{opacity:.5}#lg .keys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:600 13px Nunito,sans-serif;color:#9fb0e6;background:rgba(8,10,34,.55);padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#lg .clk{position:absolute;right:calc(max(14px,env(safe-area-inset-right,0px)) + 58px);top:max(12px,env(safe-area-inset-top,0px));height:48px;padding:3px 12px;border-radius:14px;background:rgba(10,14,40,.6);border:1px solid rgba(160,200,255,.35);color:#fff;font:800 16px Nunito,sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;line-height:1.1}#lg .clk small{font:700 11px Nunito,sans-serif;color:#bcd0ff}#lg .toast{position:absolute;left:50%;top:max(70px,calc(env(safe-area-inset-top,0px) + 66px));transform:translateX(-50%);background:rgba(8,12,36,.72);border:1px solid rgba(160,200,255,.3);color:#fff;font:700 15px Nunito,sans-serif;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#lg .panel label{display:flex;flex-direction:column;gap:4px;text-align:left;font:700 14px Nunito,sans-serif;color:#bcd0ff}#lg .panel select{font:700 16px Nunito,sans-serif;padding:10px;border-radius:12px;background:#141a44;color:#fff;border:1px solid #4a5bb0;min-height:44px}#lg .bDash{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 100px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 112px);font-size:11px}#lg .bShield{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 196px);font-size:11px}#lg .bForm{width:66px;height:66px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 100px);bottom:calc(max(20px,env(safe-area-inset-bottom,0px)) + 196px);font-size:11px;border-color:#b8ffb0}#lg .panel .wide{max-width:min(640px,94vw);max-height:92vh;overflow:auto}#lg .panel canvas.map{position:static;inset:auto;width:min(420px,80vw,58vh);height:auto;aspect-ratio:1;border-radius:14px;display:block;margin:0 auto;touch-action:auto}#lg .leg{font-size:12px}#lg .diary{display:grid;gap:6px;max-height:46vh;overflow:auto;text-align:left}#lg .diary div{background:rgba(30,40,100,.5);border-radius:10px;padding:8px 10px}#lg .diary b{display:block;color:#d9fbff;font:800 15px Nunito,sans-serif}#lg .diary span{color:#bcd0ff;font:600 13px Nunito,sans-serif}#lg .diary .no{opacity:.5}#lg .agua{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 25%,rgba(70,180,240,.16),rgba(6,36,86,.55))}#lg .keys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:600 13px Nunito,sans-serif;color:#9fb0e6;background:rgba(8,10,34,.55);padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
 `;
 function buildUI() {
   if (!$('#lgCss')) { const st = document.createElement('style'); st.id = 'lgCss'; st.textContent = CSS; document.head.appendChild(st); }
   const d = document.createElement('div'); d.id = 'lg';
-  d.innerHTML = `<canvas></canvas>
+  d.innerHTML = `<canvas></canvas><div class="agua"></div>
   <div class="hud"><span class="lbl">LUZ</span><div class="bar hp"><i></i></div><span class="lbl">VOO</span><div class="bar en"><i></i></div></div>
   <div class="quest"></div><div class="boss" hidden><b>REI DAS SOMBRAS</b><div class="bar"><i></i></div></div>
   <button class="clk" aria-label="Clima e horário"></button><div class="toast"></div><button class="pause" aria-label="Pausar">II</button>
@@ -95,7 +95,8 @@ function buildCave(q) {
     const arena = Math.exp(-Math.pow((u - .86) / .055, 2)), start = Math.exp(-Math.pow(u / .04, 2));
     const w = 8.5 + 2.5 * Math.sin(u * 23) + 1.5 * Math.sin(u * 61) + arena * 13 + start * 3, H = 9 + 2 * Math.sin(u * 17 + 1) + arena * 9;
     S.push({ u, p, t, r, w, H, yb: p.y - 3 }); }
-  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return s.yb + .45 * noise(i * .09, d * .35) + Math.max(0, Math.abs(d) - (s.w - 3)) * .9; };
+  const LK = mkLakes(S, N, [[.4, 0, -.68, 3.2]]);
+  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return -lakeDep(LK, i, d) + s.yb + .45 * noise(i * .09, d * .35) + Math.max(0, Math.abs(d) - (s.w - 3)) * .9; };
   const ceilY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)], k = clamp(Math.abs(d) / s.w, 0, 1); return s.yb + Math.pow(Math.max(0, 1 - k * k), .45) * s.H * .92 - 1; };
   // malha: chão + paredes em arco, anel por anel
   const idxF = [], K = 16, A = 26, M = K + A, ring = 2, R = Math.floor(N / ring), pos = new Float32Array(R * M * 3), col = new Float32Array(R * M * 3), uv = new Float32Array(R * M * 2), idx = [];
@@ -122,7 +123,7 @@ function buildCave(q) {
   // ponto na parede (f: 0 = chão da esquerda, 1 = chão da direita) e a direção para dentro da caverna
   const wallPt = (i, f) => { const s = S[clamp(i | 0, 0, N - 1)], a = Math.PI * (1 - f), ca = Math.cos(a), sa = Math.sin(a), d = Math.sign(ca) * Math.pow(Math.abs(ca), .55) * (s.w + .5), y = s.yb + Math.pow(sa, .45) * s.H + .2 * sa;
     const P = s.p.clone().addScaledVector(s.r, d); P.y = y; const c = s.p.clone(); c.y = s.yb + s.H * .3; return { P, n: c.sub(P).normalize() }; };
-  return { S, N, curve, groundY, ceilY, mesh, wallPt };
+  return lakeFin({ S, N, curve, groundY, ceilY, mesh, wallPt }, LK);
 }
 function place(C, u, d, up = 0) { const i = clamp(Math.round(u * (C.N - 1)), 0, C.N - 1), s = C.S[i]; const P = s.p.clone().addScaledVector(s.r, d); P.y = C.groundY(i, d) + up; return P; }
 function locate(C, p, guess) { let best = guess ?? 0, bd = 1e9; const a = guess == null ? 0 : Math.max(0, guess - 25), b = guess == null ? C.N - 1 : Math.min(C.N - 1, guess + 25);
@@ -156,7 +157,7 @@ function decorate(G) { const { C, scene, q } = G, lite = q === 'low', rnd = (() 
   const nl = lite ? 3 : 8; for (let k = 0; k < nl; k++) { const u = (k + .5) / nl, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (k % 2 ? 1 : -1) * (s.w - 3); const L = new T.PointLight(cols[k % 3], 2.2, 26, 1.6); L.position.copy(place(C, u, d, 2.5)); scene.add(L); }
   // lago com peixinhos de luz
   const lu = .4, li = Math.round(lu * (C.N - 1)), ls = C.S[li]; const lake = new T.Mesh(new T.CircleGeometry(ls.w * .75, 40), new T.MeshStandardMaterial({ color: '#0a3a6a', emissive: '#0a4a8a', emissiveIntensity: .5, roughness: .05, metalness: .6, transparent: true, opacity: .82 }));
-  lake.rotation.x = -Math.PI / 2; lake.position.copy(ls.p).setY(C.groundY(li, 0) + .25); scene.add(lake); G.lake = lake;
+  lake.rotation.x = -Math.PI / 2; lake.position.set(C.lakes[0].x, C.lakes[0].y, C.lakes[0].z); scene.add(lake); G.lake = lake;
   // poeira brilhante
   const np = lite ? 260 : 700, pp = new Float32Array(np * 3); for (let k = 0; k < np; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() - .5) * s.w * 1.6; const P = s.p.clone().addScaledVector(s.r, d); pp[k * 3] = P.x; pp[k * 3 + 1] = C.groundY(i, d) + rnd() * s.H * .8; pp[k * 3 + 2] = P.z; }
   const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pp, 3)); const pts = new T.Points(pg, new T.PointsMaterial({ size: .35, map: glowTex('170,240,255'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: '#9ff3ff' })); scene.add(pts); G.dust = pts;
@@ -272,8 +273,8 @@ function start(dif, reg) {
   G.R.setup(G);
   // controles
   bindInput(); questText(); resize(); addEventListener('resize', resize);
-  climaInit(G); penasInit(G); G.chamaId = save.chama || 'azul'; diaryAdd('lume'); diaryAdd('lua');
-  loadKit(G, ['cachorro', 'gato', 'coelho', 'boi', 'porco', 'passarinho', 'aguia'], K => { G.KF = K; if (save.forma && save.forma !== 'lume' && formasTem().includes(save.forma)) setForma(save.forma); });
+  climaInit(G); penasInit(G); aguaInit(G); G.chamaId = save.chama || 'azul'; diaryAdd('lume'); diaryAdd('lua');
+  loadKit(G, ['cachorro', 'gato', 'coelho', 'boi', 'porco', 'passarinho', 'aguia', 'peixe'], K => { G.KF = K; if (save.forma && save.forma !== 'lume' && formasTem().includes(save.forma)) setForma(save.forma); });
   setTimeout(() => talk(G.R.first), 1400); ui.querySelector('.keys').hidden = matchMedia('(pointer: coarse)').matches; if (!ui.querySelector('.keys').hidden) setTimeout(() => ui.querySelector('.keys').hidden = true, 12000);
   G.last = performance.now(); requestAnimationFrame(loop);
 }
@@ -333,7 +334,7 @@ function questText() { const el = G.ui.querySelector('.quest'), s = G.R.name; le
 function msg(big, small = '', ms = 2200) { const m = G.ui.querySelector('.msg'); m.innerHTML = '<span></span><small></small>'; m.firstChild.textContent = big; m.children[1].textContent = small; m.style.opacity = 1; clearTimeout(G.msgT); G.msgT = setTimeout(() => m.style.opacity = 0, ms); }
 
 /* ================= ataque de luz ================= */
-function attack() { const P = G.pl; if (!P || G.dead || G.paused || G.dlg) return; if (P.atkCd > 0) { if (P.atkCd > .15 && pw('forte') && (P.forteCd || 0) <= 0) bigBlast(); return; } P.atkCd = .55; if (learnForma(P)) return; sPulse(); vib(20);
+function attack() { const P = G.pl; if (!P || G.dead || G.paused || G.dlg) return; if (P.atkCd > 0) { if (P.atkCd > .15 && pw('forte') && (P.forteCd || 0) <= 0) bigBlast(); return; } P.atkCd = .55; learnForma(P); sPulse(); vib(20);
   const ring = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#9ff3ff', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false })); ring.position.copy(P.p); G.scene.add(ring); G.fx.push({ m: ring, t: 0, T: .35, r: 5.5 });
   const R = 5.5 * FS().atk; for (const e of G.enemies) { if (e.dead) continue; const d = e.p.distanceTo(P.p); if (d < R) hitEnemy(e, 1, P.p); }
   if (G.bossOn && !G.bossDead && G.R.onAttack) G.R.onAttack(P, R);
@@ -371,15 +372,15 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   let mx = I.mx + ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0), my = I.my + ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); const fly = I.fly || K.Space; const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
   if (G.dlg || G.dead) { mx = my = 0; }
   // movimento relativo à câmera
-  const fw = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), rt = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), want = new V3().addScaledVector(fw, -my).addScaledVector(rt, mx), spd = 7.5 * FS().spd;
+  const fw = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), rt = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), want = new V3().addScaledVector(fw, -my).addScaledVector(rt, mx), spd = 7.5 * (P.wet ? (FS().aqua ? 1.7 : .55) : FS().spd);
   const acc = (P.gnd ? 14 : 7) * (G.W ? G.W.fx.grip : 1) * (P.dashT > 0 ? .04 : 1); P.v.x = lerp(P.v.x, want.x * spd, Math.min(1, acc * dt)); P.v.z = lerp(P.v.z, want.z * spd, Math.min(1, acc * dt));
   if (want.lengthSq() > .01) P.face = Math.atan2(want.x, want.z);
   // pulo e voo
   const gy = C.groundY(P.li, locate(C, P.p, P.li).d) + 1.05;
-  const fresh = fly && !P.flyPrev; P.flyPrev = fly;
-  if (fly && !G.dlg && !G.dead) { if (P.gnd || P.coyote > 0) { P.v.y = FS().jump; P.gnd = false; P.coyote = 0; sJump(); P.flyHold = .25; } else if (fresh && FS().dj && !P.dj) { P.v.y = FS().jump * .9; P.dj = true; sJump(); P.flyHold = .25; } else if (P.flyHold > 0) P.flyHold -= dt; else if (P.en > 0) { P.v.y = lerp(P.v.y, 4.2, Math.min(1, 6 * dt)); P.en = Math.max(0, P.en - 26 * dt * FS().drain); } else P.v.y = Math.max(P.v.y, -2.2); }
+  const fresh = fly && !P.flyPrev; P.flyPrev = fly; const wl = waterAt(P.p), sub = !!wl && P.p.y < wl.y + (FS().aqua ? -.1 : .1); P.wet = sub; P.wl = wl;
+  if (sub) swimStep(P, wl, fly && !G.dlg && !G.dead, dt); else if (fly && !G.dlg && !G.dead) { if (P.gnd || P.coyote > 0) { P.v.y = FS().jump; P.gnd = false; P.coyote = 0; sJump(); P.flyHold = .25; } else if (fresh && FS().dj && !P.dj) { P.v.y = FS().jump * .9; P.dj = true; sJump(); P.flyHold = .25; } else if (P.flyHold > 0) P.flyHold -= dt; else if (P.en > 0) { P.v.y = lerp(P.v.y, 4.2, Math.min(1, 6 * dt)); P.en = Math.max(0, P.en - 26 * dt * FS().drain); } else P.v.y = Math.max(P.v.y, -2.2); }
   else P.flyHold = 0;
-  P.v.y -= (fly && P.v.y < 0 ? 9 : 22) * dt; P.p.addScaledVector(P.v, dt);
+  if (!sub) P.v.y -= (fly && P.v.y < 0 ? 9 : 22) * dt; P.p.addScaledVector(P.v, dt);
   rockPush(P.p, .4, P.p.y - 1.05); const lo = confine(C, P.p, .4, P.li); P.li = lo.i; const g2 = C.groundY(lo.i, lo.d) + 1.05, cy = C.ceilY(lo.i, lo.d) - .6;
   if (P.p.y <= g2) { P.p.y = g2; if (P.v.y < -10) G.shake = .15; P.v.y = Math.max(0, P.v.y); P.gnd = true; P.dj = false; P.coyote = .12; P.en = Math.min(100, P.en + 35 * dt * (G.W ? G.W.fx.rech : 1)); } else { P.gnd = false; P.coyote -= dt; } if (P.p.y > cy) { P.p.y = cy; P.v.y = Math.min(0, P.v.y); }
   // portão
@@ -419,7 +420,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   kitTick(dt); formaTick(dt); penasTick(dt); musicTick();
   (G.followers || []).forEach((c, k) => { c.fly.a += dt * (1.6 + k * .2); const tg = P.p.clone().add(new V3(Math.cos(c.fly.a) * c.fly.r, .5 + Math.sin(c.fly.a * 1.7) * .4, Math.sin(c.fly.a) * c.fly.r)), wp = c.g.position.clone().add(c.c.position); c.c.position.add(tg.sub(wp).multiplyScalar(Math.min(1, dt * 3))); });
   // sol e céu acompanham o jogador
-  climaTick(dt);
+  climaTick(dt); aguaTick(dt);
   // NPC próximo
   const near = G.npcs.find(z => z.p.distanceTo(P.p) < z.r + 1); const bt = G.ui.querySelector('.bTalk'), tip = G.ui.querySelector('.tip'); bt.hidden = !near || !!G.dlg; tip.hidden = !near || !!G.dlg; if (near) tip.textContent = 'Falar com ' + near.n + (matchMedia('(pointer: coarse)').matches ? '' : ' (E)');
   G.npcs.forEach(n => { n.g.position.y = n.p.y + Math.sin(t * 2 + n.p.x) * .04; });
@@ -460,7 +461,7 @@ function setupCave(G) { const { C, scene, D } = G;
   // NPCs
   { const v = makeVovo(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'vovo', n: 'Vovó Cogumelo', g: v, p, r: 3.6 }); }
   { const t = makeTatu(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); t.rotateY(-Math.PI / 2); scene.add(t); G.npcs.push({ id: 'tito', n: 'Tito, o tatu mineiro', g: t, p, r: 3.4 }); }
-  loadKit(G, ['brasa', 'lua', 'peixe'], K => kitCave(G, K));
+  loadKit(G, ['brasa', 'lua', 'peixe'], K => { kitCave(G, K); swimFish(G, K); });
   // inimigos ao longo da caverna
   [.1, .14, .21, .24, .31, .38, .43, .5, .53, .59, .62, .67].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
   // chefão
@@ -482,7 +483,8 @@ function buildForest(q) {
     const arena = Math.exp(-Math.pow((u - .86) / .06, 2)), start = Math.exp(-Math.pow(u / .04, 2));
     const w = 9 + 3 * Math.sin(u * 19) + 1.5 * Math.sin(u * 53) + arena * 14 + start * 3;
     S.push({ u, p, t, r, w, H: 40, yb: p.y - 3 }); }
-  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return s.yb + .7 * noise(i * .07, d * .25) + Math.max(0, Math.abs(d) - (s.w - 2)) * .45; };
+  const LK = mkLakes(S, N, [[.3, -.25, 9, 4], [.58, .3, 6.5, 3]]);
+  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return -lakeDep(LK, i, d) + s.yb + .7 * noise(i * .07, d * .25) + Math.max(0, Math.abs(d) - (s.w - 2)) * .45; };
   const ceilY = (i, d) => groundY(i, d) + 30;
   const K = 34, R = Math.floor(N / 2), pos = new Float32Array(R * K * 3), col = new Float32Array(R * K * 3), uv = new Float32Array(R * K * 2), idx = [];
   const cP = new T.Color('#c8a878'), cG = new T.Color('#6f9a4a'), cD = new T.Color('#3f6a34'), tmp = new T.Color();
@@ -496,7 +498,7 @@ function buildForest(q) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide });
   new T.TextureLoader().load('arte/texturas/floresta/forest_ground_04_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
   const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
-  return { S, N, curve, groundY, ceilY, mesh, open: true };
+  return lakeFin({ S, N, curve, groundY, ceilY, mesh, open: true }, LK);
 }
 function envForest(G) { const { scene, q } = G;
   // céu de fim de tarde (gradiente) + sol
@@ -601,7 +603,7 @@ function setupForest(G) { const { C, scene, D } = G;
     g.position.copy(place(C, u, 0)); g.position.y -= .5; g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h }; }
   { const v = makeCapivara(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'capi', n: 'Dona Capivara', g: v, p, r: 3.8 }); }
   { const t = makeJabuti(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); scene.add(t); G.npcs.push({ id: 'jabu', n: 'Seu Jabuti', g: t, p, r: 3.4 }); }
-  loadKit(G, ['boi', 'porco', 'cachorro', 'gato', 'coelho', 'passarinho', 'aguia', 'borboleta', 'pisca', 'lua'], K => kitForest(G, K));
+  loadKit(G, ['boi', 'porco', 'cachorro', 'gato', 'coelho', 'passarinho', 'aguia', 'borboleta', 'pisca', 'lua', 'peixe'], K => { kitForest(G, K); swimFish(G, K); });
   [.09, .13, .19, .23, .3, .37, .41, .49, .52, .58, .61, .66, .7].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3, null, 'espinho'));
   { const cu = makeCurupira(true); cu.g.position.copy(place(C, .87, 0)); cu.g.visible = false; scene.add(cu.g); G.boss = { ...cu, hp: 38 * D.ehp, max: 38 * D.ehp, st: 'run', t: 0, slamT: 6, shotT: 4, dashT: 3, half: false, li: Math.round(.87 * (C.N - 1)), ang: 0 }; G.clones = []; }
   loadForestModels(G);
@@ -893,6 +895,7 @@ function kitTick(dt) { const P = G.pl, C = G.C, t = G.t, W = G.W;
   // peixes pulando
   (G.fish || []).forEach(f => { f.t -= dt; if (f.j < 0 && f.t <= 0) { f.j = 0; const a = Math.random() * 6.28, r = Math.random() * G.lake.geometry.parameters.radius * .6; f.o = G.lake.position.clone().add(new V3(Math.cos(a) * r, 0, Math.sin(a) * r)); f.d = new V3(Math.cos(a + 1.6), 0, Math.sin(a + 1.6)); f.g.visible = true; tone(900, 500, .12, .04); if (G.lake.position.distanceTo(G.pl.p) < 18) diaryAdd('peixe'); }
     if (f.j >= 0) { f.j += dt / 1.1; const k = f.j, p = f.o.clone().addScaledVector(f.d, (k - .5) * 2.4); p.y += Math.sin(k * Math.PI) * 1.6 - .3; f.g.position.copy(p); f.g.lookAt(p.clone().add(f.d).setY(p.y + Math.cos(k * Math.PI) * 1.5)); if (k >= 1) { f.j = -1; f.g.visible = false; f.t = 3 + Math.random() * 5; burst(p, '#7fd8ff', 10); } } });
+  (G.swim || []).forEach(f => { f.a += dt * f.sp * (f.flee > 0 ? 3 : 1); f.flee = (f.flee || 0) - dt; const L = f.lk; f.g.position.set(L.x + Math.cos(f.a) * f.rr, L.y - f.h + Math.sin(f.a * 2) * .2, L.z + Math.sin(f.a) * f.rr); f.g.rotation.y = -f.a; f.g.children[0].rotation.y = Math.sin(t * 10 + f.rr) * .25; if (f.g.position.distanceTo(P.p) < 2.5 && FS().aqua) f.flee = 1; });
   // águias planando de dia
   (G.eagles || []).forEach(e => { e.g.visible = !W || W.dayK > .4; e.a += dt * .12; const p = P.p.clone().add(new V3(Math.cos(e.a) * e.R, e.h, Math.sin(e.a) * e.R)); e.g.position.copy(p); e.g.lookAt(p.x - Math.sin(e.a), p.y, p.z + Math.cos(e.a)); e.g.rotateZ(-.25 + Math.sin(t * .5) * .08); });
   // bichos andando pela floresta
@@ -905,7 +908,7 @@ function kitTick(dt) { const P = G.pl, C = G.C, t = G.t, W = G.W;
     if (!a.tgt) { a.wait -= dt * (night > .6 ? .3 : 1); if (a.wait <= 0) { const u = clamp(a.home + (Math.random() - .5) * .05, .02, .97), i = Math.round(u * (C.N - 1)); a.tgt = place(C, u, (Math.random() - .5) * C.S[i].w * 1.6); a.run = 1; } }
     let moving = false; if (a.tgt) { const dx = a.tgt.x - g.position.x, dz = a.tgt.z - g.position.z, dd = Math.hypot(dx, dz); if (dd < .4 || (a.pet && dist < 2.4)) { a.tgt = null; a.wait = 2 + Math.random() * 5; } else { const v = a.sp * a.run * dt; g.position.x += dx / dd * v; g.position.z += dz / dd * v; const yaw = Math.atan2(dx, dz); let dy = yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * Math.min(1, dt * 6); moving = true; } }
     if (moving || !a.gy) { const lo = locate(C, g.position, a.li); a.li = lo.i; const w = C.S[lo.i].w * 1.2; if (Math.abs(lo.d) > w) { g.position.addScaledVector(C.S[lo.i].r, (Math.sign(lo.d) * w - lo.d)); a.tgt = null; } a.gy = C.groundY(lo.i, clamp(lo.d, -w, w)); }
-    const body = g.children[0]; g.position.y = a.gy; body.position.y = moving ? (a.hop ? Math.abs(Math.sin(a.ph * 9)) * .3 : Math.abs(Math.sin(a.ph * 10)) * .04) : 0; body.rotation.z = a.pet && dist < 5 ? Math.sin(t * 14) * .05 : 0;
+    const body = g.children[0]; g.position.y = a.gy; if (body.userData.legs) body.userData.legs.forEach((lg, k) => lg.rotation.x = moving ? Math.sin(a.ph * 8 * Math.min(2, a.sp * a.run / 2) + GAIT[k]) * .6 : 0); body.rotation.x = moving && !a.hop ? Math.sin(a.ph * 10) * .04 : 0; body.position.y = moving ? (a.hop ? Math.abs(Math.sin(a.ph * 9)) * .3 : Math.abs(Math.sin(a.ph * 10)) * .04) : 0; body.rotation.z = a.pet && dist < 5 ? Math.sin(t * 14) * .05 : 0;
     if (dist < 8 && !a.seen) { a.seen = 1; diaryAdd(a.n); } if (dist < 12) { a.snd -= dt; if (a.snd <= 0) { a.snd = 8 + Math.random() * 16; if (ANI_SND[a.n] && !(night > .6 && a.n === 'passarinho')) ANI_SND[a.n](); } } });
   // borboletas do clima batendo asas
   if (W && W.v.flies) W.v.flies.forEach(f => { if (f.userData.kit && f.visible) { f.children[0].scale.x = .2 + .8 * Math.abs(Math.sin(t * 16 + f.userData.ph)); f.children[0].rotation.y = 0; } }); }
@@ -919,7 +922,8 @@ function buildVila(q) {
     const arena = Math.exp(-Math.pow((u - .86) / .06, 2)), praca = Math.exp(-Math.pow((u - .5) / .035, 2)), start = Math.exp(-Math.pow(u / .04, 2));
     const w = 10 + 1.5 * Math.sin(u * 23) + arena * 15 + praca * 7 + start * 3;
     S.push({ u, p, t, r, w, H: 40, yb: p.y - 3, praca, arena }); }
-  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return s.yb + .25 * noise(i * .05, d * .2) + Math.max(0, Math.abs(d) - (s.w + 6)) * .35; };
+  const LK = mkLakes(S, N, [[.2, .3, 7, 3.2]]);
+  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return -lakeDep(LK, i, d) + s.yb + .25 * noise(i * .05, d * .2) + Math.max(0, Math.abs(d) - (s.w + 6)) * .35; };
   const ceilY = (i, d) => groundY(i, d) + 30;
   const K = 34, R = Math.floor(N / 2), pos = new Float32Array(R * K * 3), col = new Float32Array(R * K * 3), uv = new Float32Array(R * K * 2), idx = [];
   const cRoad = new T.Color('#c4a070'), cG = new T.Color('#86a84e'), cD = new T.Color('#5e8a3c'), cPedra = new T.Color('#b0a492'), tmp = new T.Color();
@@ -933,7 +937,7 @@ function buildVila(q) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide });
   new T.TextureLoader().load('arte/texturas/floresta/forest_ground_04_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
   const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
-  return { S, N, curve, groundY, ceilY, mesh, open: true };
+  return lakeFin({ S, N, curve, groundY, ceilY, mesh, open: true }, LK);
 }
 function decorateVila(G) { decorateForest(G); const { C, scene, q } = G, lite = q === 'low'; let a = 11; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
   // as árvores ficam atrás das casas
@@ -1020,7 +1024,7 @@ function setupVila(G) { const { C, scene, D } = G;
     g.position.copy(place(C, u, 0)); g.lookAt(g.position.clone().add(s.t)); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h: h + 1.2 }; }
   { const v = makeGalinha(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0)); scene.add(v); G.npcs.push({ id: 'gali', n: 'Dona Galinha', g: v, p, r: 3.6 }); }
   { const t = makeBode(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0)); scene.add(t); G.npcs.push({ id: 'bode', n: 'Seu Bode', g: t, p, r: 3.6 }); }
-  loadKit(G, ['boi', 'porco', 'cachorro', 'gato', 'coelho', 'passarinho', 'aguia', 'borboleta', 'pisca', 'lua'], K => kitForest(G, K, true));
+  loadKit(G, ['boi', 'porco', 'cachorro', 'gato', 'coelho', 'passarinho', 'aguia', 'borboleta', 'pisca', 'lua', 'peixe'], K => { kitForest(G, K, true); swimFish(G, K); });
   [.09, .16, .2, .29, .33, .39, .46, .52, .59, .62, .67, .71].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
   { const sc = makeSaci(); sc.g.position.copy(place(C, .87, 0)); sc.g.visible = false; scene.add(sc.g); G.boss = { ...sc, hp: 40 * D.ehp, max: 40 * D.ehp, st: 'hop', t: 0, whirlT: 6, shotT: 3, half: false, li: Math.round(.87 * (C.N - 1)), ang: 0 }; G.whirls = []; }
   loadForestModels(G);
@@ -1100,26 +1104,35 @@ const FORMAS = { lume: { n: 'Lume', i: '🔥', d: 'A chama azul na lanterna. Voa
   boi: { n: 'Boi', i: '🐂', d: 'Forte: leva metade do dano e empurra tudo com a luz.', spd: .95, jump: 7.5, drain: 3, def: .5, atk: 1.5 },
   porco: { n: 'Porco', i: '🐷', d: 'Se cura sozinho aos poucos, e as bolinhas de luz curam o dobro.', spd: 1.05, jump: 8, drain: 2.5, def: .9, atk: 1, heal: 1 },
   passarinho: { n: 'Passarinho', i: '🐦', d: 'Voa gastando bem pouca energia.', spd: 1.15, jump: 9, drain: .45, def: 1.2, atk: .9 },
-  aguia: { n: 'Águia', i: '🦅', d: 'Voa rápido e quase sem cansar.', spd: 1.6, jump: 9, drain: .25, def: 1, atk: 1.1 } };
+  aguia: { n: 'Águia', i: '🦅', d: 'Voa rápido e quase sem cansar.', spd: 1.6, jump: 9, drain: .25, def: 1, atk: 1.1 },
+  peixe: { n: 'Peixe', i: '🐟', d: 'Forma aquática: mergulha e nada no fundo dos lagos (VOAR sobe, soltando ele desce). Fora da água só dá pulinhos.', spd: .5, jump: 5, drain: 4, def: 1, atk: 1, aqua: 1 } };
 const FS = () => FORMAS[(G && G.forma) || 'lume'] || FORMAS.lume;
 const formasTem = () => { if (G && G._fo && G.t - G._fo.t < 1) return G._fo.v; const v = ['lume'].concat(sv().formas || []); if (G) G._fo = { t: G.t, v }; return v; };
 function makeCavalo(cor) { const r = new T.Group(), b = new T.Group(), c = new T.MeshStandardMaterial({ color: cor || '#8a5a30', roughness: .8 }), dk = new T.MeshStandardMaterial({ color: '#2a1a10', roughness: .9 }), k = new T.MeshBasicMaterial({ color: '#111' });
   const body = new T.Mesh(new T.CylinderGeometry(.55, .55, 1.9, 12), c); body.rotation.x = Math.PI / 2; body.position.y = 1.55; b.add(body); for (const z of [-.95, .95]) { const e = new T.Mesh(new T.SphereGeometry(.55, 12, 10), c); e.position.set(0, 1.55, z); b.add(e); }
-  for (const [x, z] of [[-.3, .8], [.3, .8], [-.3, -.8], [.3, -.8]]) { const l = new T.Mesh(new T.CylinderGeometry(.13, .1, 1.3, 8), c); l.position.set(x, .7, z); b.add(l); const h = new T.Mesh(new T.CylinderGeometry(.13, .14, .16, 8), dk); h.position.set(x, .08, z); b.add(h); }
+  makeCavaloLegs(b, c, dk);
   const neck = new T.Mesh(new T.CylinderGeometry(.28, .4, 1.1, 10), c); neck.position.set(0, 2.25, 1.15); neck.rotation.x = .6; b.add(neck); const head = new T.Mesh(new T.BoxGeometry(.42, .45, .95), c); head.position.set(0, 2.75, 1.6); head.rotation.x = .35; b.add(head);
   const mane = new T.Mesh(new T.BoxGeometry(.12, .5, 1.1), dk); mane.position.set(0, 2.45, .95); mane.rotation.x = .6; b.add(mane); const tail = new T.Mesh(new T.ConeGeometry(.18, 1.1, 8), dk); tail.position.set(0, 1.3, -1.6); tail.rotation.x = -2.6; b.add(tail);
   for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.06, 6, 5), k); e.position.set(s * .22, 2.85, 1.75); b.add(e); const ea = new T.Mesh(new T.ConeGeometry(.08, .25, 6), c); ea.position.set(s * .14, 3.08, 1.35); b.add(ea); }
-  b.traverse(o => { if (o.isMesh) o.castShadow = true; }); r.add(b); r.scale.setScalar(.85); return r; }
-function formModel(id) { if (id === 'cavalo') return makeCavalo('#f0ece4'); const K = G.KF || {}; if (!K[id]) return null; const g = kitClone(K, id); if (id === 'boi') g.scale.setScalar(.7); if (id === 'aguia') g.scale.setScalar(.6); return g; }
+  b.traverse(o => { if (o.isMesh) o.castShadow = true; }); b.scale.setScalar(.85); r.add(b); return r; }
+function formModel(id) { if (id === 'cavalo') return makeCavalo('#f0ece4'); const K = G.KF || {}; if (!K[id]) return null; return kitClone(K, id); }
 function setForma(id) { const P = G.pl, L = P.lume; if (id !== 'lume' && !formModel(id)) { msg('Carregando a forma...', '', 900); return; } G.forma = id; if (L.form) { L.g.remove(L.form); L.form = null; }
   L.g.children.forEach(o => { if (o !== L.fl && o !== L.halo && o !== L.L) o.visible = id === 'lume'; });
-  if (id !== 'lume') { const m = formModel(id); m.position.y = -1.05; L.g.add(m); L.form = m; const bb = new T.Box3().setFromObject(m); L.fl.scale.setScalar(.55); L.fl.position.set(0, bb.max.y - L.g.position.y + .15, 0); L.halo.scale.set(2.2, 2.2, 1); } else { L.fl.scale.setScalar(1); L.fl.position.set(0, 0, 0); L.halo.scale.set(3.2, 3.2, 1); }
+  if (id !== 'lume') { const m = formModel(id), h = new T.Group(); h.add(m); h.position.y = FORMAS[id].aqua ? -.45 : -1.05; L.formS = FSC[id] || 1; h.scale.setScalar(L.formS); h.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(h); L.g.add(h); L.form = h; h.userData.body = m; L.popT = .3; const hue = flameHue(G.t);
+    m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (o.material.emissive && !o.userData.glow) { o.material.emissive.setHSL(hue, 1, .5); o.material.emissiveIntensity = .22; } } }); L.fl.scale.setScalar(.5); L.fl.position.set(0, bb.max.y + .12, bb.max.z * .45); L.flY = bb.max.y + .12; L.halo.scale.set(2.2, 2.2, 1); } else { L.fl.scale.setScalar(1); L.fl.position.set(0, 0, 0); L.halo.scale.set(3.2, 3.2, 1); }
   burst(P.p, '#9ff3ff', 28); tone(500, 1000, .3, .1, 'triangle'); toast(FORMAS[id].i + ' Forma: ' + FORMAS[id].n + ' — ' + FORMAS[id].d); lsave(s => { s.forma = id; }); }
 function nextForma() { if (!G || G.dead || G.paused || G.dlg) return; const l = formasTem(); setForma(l[(l.indexOf(G.forma || 'lume') + 1) % l.length]); }
 function learnForma(P) { // encostar num bicho + LUZ
-  for (const a of (G.animals || [])) { const id = a.n; if (!FORMAS[id] || a.g.position.distanceTo(P.p) > 3.6) continue; if (formasTem().includes(id)) continue; lsave(s => { s.formas = (s.formas || []).concat(id); }); G._fo = null; diaryAdd(id); burst(a.g.position.clone().setY(a.g.position.y + 1), '#9ff3ff', 40); sChime(4);
+  for (const a of (G.animals || []).concat(G.swim || [])) { const id = a.n; if (!FORMAS[id] || a.g.position.distanceTo(P.p) > 3.6) continue; if (formasTem().includes(id)) continue; lsave(s => { s.formas = (s.formas || []).concat(id); }); G._fo = null; diaryAdd(id); burst(a.g.position.clone().setY(a.g.position.y + 1), '#9ff3ff', 40); sChime(4);
     msg('Lume aprendeu a forma: ' + FORMAS[id].n + '!', 'Toque em FORMA (ou T) para virar ' + FORMAS[id].n.toLowerCase(), 3000); G.ui.querySelector('.bForm').hidden = false; return true; } return false; }
-function formaTick(dt) { const P = G.pl, F = FS(), L = P.lume; if (L.form) { const mv = Math.hypot(P.v.x, P.v.z) > 1; const body = L.form.children[0]; body.position.y = mv && P.gnd ? (F.dj ? Math.abs(Math.sin(G.t * 9)) * .25 : Math.abs(Math.sin(G.t * 12)) * .06) : 0; if (G.forma === 'aguia' || G.forma === 'passarinho') { const w = L.form.children[0]; if (w.children[0]) w.children[0].rotation.z = !P.gnd ? Math.sin(G.t * (G.forma === 'aguia' ? 3 : 18)) * .12 : 0; } }
+function formaTick(dt) { const P = G.pl, F = FS(), L = P.lume; if (L.form) { const id = G.forma, h = L.form, body = h.userData.body, mv = Math.hypot(P.v.x, P.v.z), run = clamp(mv / 8, 0, 1); P.gph = (P.gph || 0) + dt * (4 + mv * 1.3); const ph = P.gph;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1); h.rotation.x = 0; if (F.aqua) h.position.y = P.wet ? -.45 : -.85;
+    if (F.aqua) { body.rotation.y = Math.sin(G.t * (P.wet ? 8 : 18)) * (.15 + .25 * run); if (P.wet) h.rotation.x = clamp(-P.v.y * .09, -.7, .7); else { body.rotation.z = Math.PI / 2 * .8; body.position.y = Math.abs(Math.sin(G.t * 9)) * .15; } }
+    else if (id === 'aguia' || id === 'passarinho') { const air = !P.gnd; if (air) { body.scale.x = 1 - .3 * Math.abs(Math.sin(G.t * (id === 'aguia' ? 4 : 16))); body.rotation.x = -.12; body.position.y = Math.sin(G.t * (id === 'aguia' ? 4 : 16)) * .05; } else if (run > .1) body.position.y = Math.abs(Math.sin(ph * 2)) * .1; }
+    else if (F.dj) { if (P.gnd && run > .05) { const k = Math.abs(Math.sin(ph * 1.2)); body.position.y = k * .35; body.scale.set(1 + (1 - k) * .14, .86 + k * .26, 1); } else if (!P.gnd) body.scale.set(.92, 1.12, .92); else body.scale.y = 1 + Math.sin(G.t * 3) * .02; }
+    else { if (P.gnd && run > .05) { body.position.y = Math.abs(Math.sin(ph)) * .08 * (1 + run); body.rotation.x = Math.sin(ph * 2) * .05 * run; body.rotation.z = Math.sin(ph) * .035; } else if (P.gnd) body.scale.y = 1 + Math.sin(G.t * 2.2) * .015; else body.rotation.x = clamp(-P.v.y * .03, -.3, .3);
+      const legs = body.children[0] && body.children[0].userData.legs; if (legs) legs.forEach((lg, k) => lg.rotation.x = P.gnd && run > .05 ? Math.sin(ph * 1.5 + GAIT[k]) * .75 * run : (P.gnd ? 0 : .5 * (k < 2 ? -1 : 1))); }
+    if (L.popT > 0) { L.popT -= dt; const k = clamp(1 - L.popT / .3, 0, 1); h.scale.setScalar(L.formS * k * (1 + Math.sin(k * Math.PI) * .3)); } else h.scale.setScalar(L.formS); L.fl.position.y = (L.flY || 0) + body.position.y * L.formS; }
   if (F.heal && P.hp < P.max && !G.dead) P.hp = Math.min(P.max, P.hp + 2 * dt);
   if (F.faro && (P.faroT = (P.faroT || 0) - dt) <= 0) { P.faroT = 5; const n = (G.penas || []).filter(p => p.g.position.distanceTo(P.p) < 30); if (n.length) { toast('🐶 Faro: tem ' + n.length + ' pena' + (n.length > 1 ? 's' : '') + ' por perto!'); n.forEach(p => p.pil.material.opacity = .25); } }
   if (F.charge && Math.hypot(P.v.x, P.v.z) > 9) for (const e of G.enemies) if (!e.dead && e.p.distanceTo(P.p) < 2.2 && (e.chT = (e.chT || 0) - dt) <= 0) { e.chT = .6; hitEnemy(e, 1, P.p); }
@@ -1131,7 +1144,7 @@ function formaTick(dt) { const P = G.pl, F = FS(), L = P.lume; if (L.form) { con
 const DIARIO = [['lume', 'Lume', 'A última luz do mundo. Uma chama azul que mora numa lanterna dourada e voa.'], ['lua', 'Lua, a mariposa', 'Segue qualquer luz. Foi a primeira a encontrar o Lume.'], ['vovo', 'Vovó Cogumelo', 'Mora na Caverna de Cristal e lembra de quando tudo brilhava.'], ['tito', 'Tito, o tatu mineiro', 'Cava túneis e sabe todos os segredos da caverna.'], ['brasa', 'Brasa, a pedrinha', 'Um carvãozinho que fala pouco, mas nunca apaga.'], ['peixe', 'Peixinho do lago', 'Pula no lago escuro da caverna, atrás da luz.'],
   ['rei', 'Rei das Sombras', 'Apagou os cristais da caverna. Quando pula, faz uma onda no chão.'], ['capi', 'Dona Capivara', 'A moradora mais calma da floresta. Adora chuva.'], ['jabu', 'Seu Jabuti', 'Devagar e sempre. Conhece cada árvore da floresta.'], ['pisca', 'Pisca, o vagalume', 'A barriga acende quando ele fica feliz.'], ['curupira', 'Curupira', 'Guardião da floresta, de pés virados para trás e cabelo de fogo.'],
   ['gali', 'Dona Galinha', 'Cuida da Vila do Sol Poente e sabe de todas as fofocas.'], ['bode', 'Seu Bode', 'Guarda a porteira da vila. Tem um chapéu de palha.'], ['saci', 'Saci-Pererê', 'Pula numa perna só, vira redemoinho e adora pregar peças.'],
-  ['boi', 'Boi', 'Grandão e tranquilo. Na forma de boi, o Lume aguenta muito mais.'], ['cachorro', 'Cachorro caramelo', 'Segue você por todo lado. Tem um faro incrível.'], ['gato', 'Gato laranja', 'Pula alto e sempre cai de pé.'], ['coelho', 'Coelho branco', 'Rápido e assustado. Dá pulos duplos.'], ['porco', 'Porquinho', 'Redondo e feliz. Sara rapidinho.'], ['cavalo', 'Cavalo', 'O mais veloz da vila.'], ['passarinho', 'Passarinho azul', 'Voa embora quando você chega perto.'], ['aguia', 'Águia', 'Plana bem alto no céu durante o dia.'], ['borboleta', 'Borboleta', 'Aparece na primavera e no verão.'], ['pena', 'Pena dourada', 'Penas escondidas pelas regiões. Juntando, a chama do Lume ganha cores novas.']];
+  ['boi', 'Boi', 'Grandão e tranquilo. Na forma de boi, o Lume aguenta muito mais.'], ['cachorro', 'Cachorro caramelo', 'Segue você por todo lado. Tem um faro incrível.'], ['gato', 'Gato laranja', 'Pula alto e sempre cai de pé.'], ['coelho', 'Coelho branco', 'Rápido e assustado. Dá pulos duplos.'], ['porco', 'Porquinho', 'Redondo e feliz. Sara rapidinho.'], ['cavalo', 'Cavalo', 'O mais veloz da vila.'], ['passarinho', 'Passarinho azul', 'Voa embora quando você chega perto.'], ['aguia', 'Águia', 'Plana bem alto no céu durante o dia.'], ['borboleta', 'Borboleta', 'Aparece na primavera e no verão.'], ['perola', 'Pérola do lago', 'Fica no fundo dos lagos, dentro de uma conchinha. Cura a luz do Lume.'], ['pena', 'Pena dourada', 'Penas escondidas pelas regiões. Juntando, a chama do Lume ganha cores novas.']];
 function diaryAdd(id) { if (!DIARIO.find(d => d[0] === id)) return; const s = sv(); if ((s.diario || []).includes(id)) return; lsave(x => { x.diario = (x.diario || []).concat(id); }); if (G && id !== 'lume' && id !== 'pena') toast('📖 Novo no diário: ' + DIARIO.find(d => d[0] === id)[1]); }
 /* ================= painéis: mapa, diário, Lume ================= */
 function subPanel(title, html, onOpen) { G.paused = true; const el = G.ui.querySelector('.panel'); el.hidden = false; el.innerHTML = '<div class="wide"><h2></h2>' + html + '<button class="main">Voltar</button></div>'; el.querySelector('h2').textContent = title; el.querySelector('button.main').onclick = () => pause(true); onOpen && onOpen(el); }
@@ -1149,6 +1162,38 @@ function lumePanel() { const s = sv(), tot = penasTotal(), fs = formasTem(); sub
   '<label>Forma<select id="lFo">' + Object.entries(FORMAS).map(([k, f]) => '<option value="' + k + '"' + (fs.includes(k) ? '' : ' disabled') + ((G.forma || 'lume') === k ? ' selected' : '') + '>' + f.i + ' ' + f.n + (fs.includes(k) ? '' : ' (encontre um ' + f.n.toLowerCase() + ')') + '</option>').join('') + '</select></label>' +
   '<div class="diary">' + PODERES.map(([id, n, d, how]) => '<div' + (pw(id) ? '' : ' class="no"') + '><b>' + (pw(id) ? '✦ ' : '🔒 ') + n + '</b><span>' + (pw(id) ? d : how) + '</span></div>').join('') + '</div>', el => {
     el.querySelector('#lCh').onchange = e => { G.chamaId = e.target.value; lsave(x => { x.chama = e.target.value; }); }; el.querySelector('#lFo').onchange = e => { const id = e.target.value; G.paused = false; setForma(id); G.paused = true; }; }); }
+
+/* ================= água: lagos fundos, nadar e a forma de peixe ================= */
+function mkLakes(S, N, list) { return list.map(([u, df, R, dep]) => { const i0 = Math.round(u * (N - 1)), s = S[i0]; return { i0, d0: df * s.w, R: R < 0 ? -R * s.w : R, dep }; }); }
+function lakeDep(LK, i, d) { let x = 0; for (const l of LK) { const dist = Math.hypot((i - l.i0) * .57, d - l.d0); if (dist < l.R) { const k = 1 - dist / l.R; x += l.dep * k * k * (3 - 2 * k); } } return x; }
+function lakeFin(C, LK) { C.lakes = LK.map(l => { const s = C.S[l.i0], p = s.p.clone().addScaledVector(s.r, l.d0); return { x: p.x, z: p.z, r: l.R * .9, y: C.groundY(l.i0, l.d0) + l.dep - .4, i0: l.i0, d0: l.d0 }; }); return C; }
+function waterAt(p) { for (const l of (G.C.lakes || [])) if (Math.hypot(p.x - l.x, p.z - l.z) < l.r) return l; return null; }
+const FSC = { gato: 1.25, coelho: 1.35, passarinho: 1.7, peixe: 1.4, boi: .7, aguia: .6, cachorro: 1.1, porco: 1.1 };
+function aguaInit(G) { const C = G.C, lite = G.q === 'low'; G.perolas = []; G.lilies = [];
+  (C.lakes || []).forEach((l, n) => {
+    if (!(G.reg === 'cave' && n === 0 && G.lake)) { const w = new T.Mesh(new T.CircleGeometry(l.r / .9 * .97, 40), new T.MeshStandardMaterial({ color: '#2a6a9a', emissive: '#0a2a40', metalness: .35, roughness: .08, transparent: true, opacity: .74, side: T.DoubleSide, depthWrite: false })); w.rotation.x = -Math.PI / 2; w.position.set(l.x, l.y, l.z); w.renderOrder = 2; G.scene.add(w); }
+    else G.lake.material.side = T.DoubleSide;
+    // pérolas no fundo
+    for (let k = 0; k < 3; k++) { const a = hsh(k + n * 7) * 6.28, r = l.r * (.15 + hsh(k + n * 7 + 1) * .45), x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r, lo = locate(C, new V3(x, 0, z), l.i0), g = new T.Group();
+      const m = new T.Mesh(new T.SphereGeometry(.22, 14, 10), new T.MeshStandardMaterial({ color: '#fff6f0', emissive: '#bfe8ff', emissiveIntensity: .6, metalness: .3, roughness: .15 })); g.add(m); const sh = new T.Mesh(new T.SphereGeometry(.42, 12, 6, 0, 6.28, 0, 1.4), new T.MeshStandardMaterial({ color: '#c89ab8', side: T.DoubleSide, roughness: .5 })); sh.rotation.x = Math.PI; sh.position.y = -.12; sh.scale.y = .5; g.add(sh);
+      g.position.set(x, C.groundY(lo.i, lo.d) + .3, z); G.scene.add(g); G.perolas.push({ m: g }); }
+    // vitórias-régias na superfície
+    if (G.reg !== 'cave') for (let k = 0; k < (lite ? 4 : 9); k++) { const a = hsh(k + n * 13) * 6.28, r = l.r * (.3 + hsh(k + n * 13 + 2) * .6), p = new T.Mesh(new T.CircleGeometry(.6 + hsh(k) * .5, 16, .3, 5.9), new T.MeshStandardMaterial({ color: '#3a8a3a', roughness: .7, side: T.DoubleSide })); p.rotation.x = -Math.PI / 2; p.rotation.z = hsh(k + 5) * 6; p.position.set(l.x + Math.cos(a) * r, l.y + .03, l.z + Math.sin(a) * r); p.userData.y = p.position.y; G.scene.add(p); G.lilies.push(p);
+      if (k % 3 === 0) { const f = new T.Mesh(new T.ConeGeometry(.16, .25, 6, 1, true), new T.MeshStandardMaterial({ color: '#ff9ad0', emissive: '#ff6ab0', emissiveIntensity: .3, side: T.DoubleSide })); f.rotation.x = Math.PI; f.position.y = .02; f.rotation.x = -Math.PI / 2; p.add(f); f.rotation.set(Math.PI / 2, 0, 0); f.position.set(0, 0, .12); } } }); }
+function swimStep(P, wl, fly, dt) { const F = FS(); P.gnd = false; P.coyote = 0; P.dj = false;
+  if (F.aqua) { P.v.y = lerp(P.v.y, fly ? 4.5 : -1.6, Math.min(1, dt * 3)); P.en = Math.min(100, P.en + 20 * dt); if (fly && P.p.y > wl.y - .5) P.v.y = Math.max(P.v.y, 9); }
+  else { const tgt = wl.y - .15; P.v.y = lerp(P.v.y, (tgt - P.p.y) * 4, Math.min(1, dt * 4)); if (fly && P.p.y > tgt - .35) { P.v.y = 8; sJump(); } } }
+function aguaTick(dt) { const P = G.pl, cam = G.camera.position; let uw = null; for (const l of (G.C.lakes || [])) if (Math.hypot(cam.x - l.x, cam.z - l.z) < l.r && cam.y < l.y) uw = l;
+  G.ui.querySelector('.agua').style.opacity = uw ? 1 : 0; const fg = G.scene.fog;
+  if (fg) { if (uw) { if (!G.uw) G.uw = { c: fg.color.clone(), d: fg.density }; fg.color.set('#0e4a6a'); fg.density = .08; } else if (G.uw) { fg.color.copy(G.uw.c); fg.density = G.uw.d; G.uw = null; } }
+  if (!!P.wet !== !!P.wasWet) { if (P.wl || P.wasWl) { const l = P.wl || P.wasWl; burst(new V3(P.p.x, l.y + .1, P.p.z), '#cfeeff', 18); noiseHit(.35, 1500, .25); } P.wasWet = P.wet; P.wasWl = P.wl; }
+  if (P.wet && FS().aqua && Math.random() < dt * 5) { const b = new T.Sprite(G.bubM || (G.bubM = new T.SpriteMaterial({ map: glowTex('220,240,255'), color: '#dff4ff', transparent: true, depthWrite: false, opacity: .8 }))); b.scale.setScalar(.12 + Math.random() * .14); b.position.copy(P.p).add(new V3((Math.random() - .5) * .4, .3, (Math.random() - .5) * .4)); G.scene.add(b); (G.bubs = G.bubs || []).push({ m: b, y: P.wl.y }); }
+  G.bubs = (G.bubs || []).filter(b => { b.m.position.y += dt * 1.6; b.m.position.x += Math.sin(G.t * 6 + b.m.id) * dt * .3; if (b.m.position.y > b.y) { G.scene.remove(b.m); return false; } return true; });
+  (G.perolas || []).forEach(p => { if (p.got) return; p.m.children[0].position.y = Math.sin(G.t * 2) * .03; if (p.m.position.distanceTo(P.p) < 1.6) { p.got = true; G.scene.remove(p.m); P.hp = Math.min(P.max, P.hp + 30); sChime(5); burst(p.m.position, '#e8f6ff', 20); toast('🦪 Pérola do lago! Sua luz cresceu'); diaryAdd('perola'); } });
+  (G.lilies || []).forEach((m, k) => m.position.y = m.userData.y + Math.sin(G.t * 1.2 + k) * .03); }
+function swimFish(G, K) { if (!K.peixe) return; G.swim = G.swim || []; (G.C.lakes || []).forEach((l, n) => { for (let k = 0; k < (G.q === 'low' ? 2 : 4); k++) { const g = kitClone(K, 'peixe'); G.scene.add(g); G.swim.push({ n: 'peixe', g, lk: l, a: hsh(k + n * 3) * 6.28, rr: l.r * (.25 + hsh(k + n * 3 + 1) * .5), h: .8 + hsh(k + n) * 1.4, sp: .5 + hsh(k + 9) * .4 }); } }); }
+function makeCavaloLegs(b, c, dk) { const legs = []; for (const [x, z] of [[-.3, .8], [.3, .8], [-.3, -.8], [.3, -.8]]) { const lg = new T.Group(); lg.position.set(x, 1.35, z); const l = new T.Mesh(new T.CylinderGeometry(.13, .1, 1.3, 8), c); l.position.y = -.65; lg.add(l); const h = new T.Mesh(new T.CylinderGeometry(.13, .14, .16, 8), dk); h.position.y = -1.27; lg.add(h); b.add(lg); legs.push(lg); } b.userData.legs = legs; }
+const GAIT = [0, Math.PI, Math.PI * .5, Math.PI * 1.5];
 
 /* ================= regiões ================= */
 function envCave(G) { const { scene, q } = G; scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022); scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4)); }
