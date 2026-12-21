@@ -407,7 +407,7 @@ function update(dt) { const { C, pl: P, cam, input: I, keys: K } = G, t = G.t;
   if (G.reg === 'cave') { drip -= dt; if (drip <= 0) { drip = 2 + Math.random() * 4; tone(1800 + Math.random() * 900, 900, .18, .04); } }
   else if (G.reg === 'pantano') { drip -= dt; if (drip <= 0) { drip = 2 + Math.random() * 4; const f = 110 + Math.random() * 60; [0, 160, 320].forEach(d => setTimeout(() => tone(f * 1.3, f, .14, .05, 'triangle'), d)); } } else if (G.reg !== 'vulcao') { drip -= dt; if (drip <= 0) { drip = 1.5 + Math.random() * 3; const f = 2200 + Math.random() * 1200; tone(f, f * 1.15, .09, .03, 'triangle'); setTimeout(() => tone(f * 1.1, f * 1.3, .08, .025, 'triangle'), 120); } }
   // vagalumes soltos seguem o Lume
-  kitTick(dt); formaTick(dt); penasTick(dt); musicTick(); qzTick(dt); boulderTick(dt); mistTick(dt); conqTick(dt); sideTick(dt); juiceTick(dt); vidaTick(dt); if (G.R.amb) G.R.amb(dt);
+  kitTick(dt); formaTick(dt); penasTick(dt); musicTick(); qzTick(dt); boulderTick(dt); mistTick(dt); conqTick(dt); sideTick(dt); juiceTick(dt); try { svTick(dt); tatuTick(dt); } catch (e) { if (!G.svErr) { G.svErr = 1; console.error(e); } } vidaTick(dt); if (G.R.amb) G.R.amb(dt);
   (G.followers || []).forEach((c, k) => { c.fly.a += dt * (1.6 + k * .2); const tg = P.p.clone().add(new V3(Math.cos(c.fly.a) * c.fly.r, .5 + Math.sin(c.fly.a * 1.7) * .4, Math.sin(c.fly.a) * c.fly.r)), wp = c.g.position.clone().add(c.c.position); c.c.position.add(tg.sub(wp).multiplyScalar(Math.min(1, dt * 3))); });
   // sol e céu acompanham o jogador
   climaTick(dt); gradeTick(); aguaTick(dt);
@@ -1101,7 +1101,7 @@ function musicTick() { const c = SFX.c; if (!c || !G || c.state !== 'running') r
 const CHAMAS = [['azul', 'Azul', .52, 0], ['verde', 'Verde', .33, 5], ['dourada', 'Dourada', .12, 10], ['roxa', 'Roxa', .78, 15], ['rosa', 'Rosa', .9, 20], ['arco', 'Arco-íris', -1, 28]];
 const penasTotal = () => { const p = sv().penas || {}; return Object.values(p).reduce((a, l) => a + l.length, 0); };
 function flameHue(t) { const id = G.chamaId || 'azul', c = CHAMAS.find(x => x[0] === id) || CHAMAS[0]; return c[2] < 0 ? (t * .08) % 1 : c[2]; }
-function penasInit(G) { const C = G.C, got = (sv().penas || {})[G.reg] || [], seed = { cave: 1, forest: 40, vila: 80, pantano: 120, vulcao: 160, neve: 200 }[G.reg] || 200; G.penas = [];
+function penasInit(G) { const C = G.C, got = (sv().penas || {})[G.reg] || [], seed = { cave: 1, forest: 40, vila: 80, pantano: 120, vulcao: 160, neve: 200, cerrado: 240 }[G.reg] || 200; G.penas = [];
   const shp = new T.Shape(); shp.moveTo(0, -.5); shp.quadraticCurveTo(.32, -.1, .05, .55); shp.quadraticCurveTo(-.3, .1, 0, -.5); const geo = new T.ShapeGeometry(shp, 8), mat = new T.MeshStandardMaterial({ color: '#ffd24a', emissive: '#ffb020', emissiveIntensity: 1.3, side: T.DoubleSide, metalness: .4, roughness: .3 });
   for (let k = 0; k < 10; k++) { if (got.includes(k)) continue; const u = clamp(.05 + k * .072 + hsh(k + seed) * .04, .03, .8), i = Math.round(u * (C.N - 1)), s = C.S[i], d = (hsh(k + seed + 3) - .5) * 1.5 * s.w, up = k % 3 === 2 ? Math.min(5 + hsh(k + seed + 5) * 4, C.ceilY(i, d) - C.groundY(i, d) - 2) : 1.3;
     const g = new T.Group(), m = new T.Mesh(geo, mat); m.scale.setScalar(.9); g.add(m); const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,210,90'), color: '#ffd060', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .7 })); gl.scale.set(1.8, 1.8, 1); g.add(gl);
@@ -1141,7 +1141,7 @@ function makeCavalo(cor) { const r = new T.Group(), b = new T.Group(), c = new T
   const mane = new T.Mesh(new T.BoxGeometry(.12, .5, 1.1), dk); mane.position.set(0, 2.45, .95); mane.rotation.x = .6; b.add(mane); const tail = new T.Mesh(new T.ConeGeometry(.18, 1.1, 8), dk); tail.position.set(0, 1.3, -1.6); tail.rotation.x = -2.6; b.add(tail);
   for (const s of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.06, 6, 5), k); e.position.set(s * .22, 2.85, 1.75); b.add(e); const ea = new T.Mesh(new T.ConeGeometry(.08, .25, 6), c); ea.position.set(s * .14, 3.08, 1.35); b.add(ea); }
   b.traverse(o => { if (o.isMesh) o.castShadow = true; }); b.scale.setScalar(.85); r.add(b); return r; }
-function formModel(id) { if (id === 'cavalo') return makeCavalo('#f0ece4'); const K = G.KF || {}; if (!K[id]) return null; return kitClone(K, id); }
+function formModel(id) { if (id === 'cavalo') return makeCavalo('#f0ece4'); if (id === 'onca') return makeOnca(); if (id === 'tatu') return makeTatuBola(); const K = G.KF || {}; if (!K[id]) return null; return kitClone(K, id); }
 function setForma(id) { const P = G.pl, L = P.lume; if (id !== 'lume' && !formModel(id)) { msg('Carregando a forma...', '', 900); return; } G.forma = id; if (L.form) { L.g.remove(L.form); L.form = null; }
   L.g.children.forEach(o => { if (o !== L.fl && o !== L.halo && o !== L.L) o.visible = id === 'lume'; });
   if (id !== 'lume') { const m = formModel(id), h = new T.Group(); h.add(m); h.position.y = FORMAS[id].aqua ? -.45 : -1.05; L.formS = FSC[id] || 1; h.scale.setScalar(L.formS); h.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(h); L.g.add(h); L.form = h; h.userData.body = m; L.popT = .3; const hue = flameHue(G.t);
@@ -1177,7 +1177,7 @@ function subPanel(title, html, onOpen) { G.paused = true; const el = G.ui.queryS
 function mapPanel() { subPanel('Mapa: ' + G.R.name, '<canvas class="map" width="600" height="600"></canvas><p class="leg"><b style="color:#7ff0ff">▲</b> você &nbsp; <b style="color:#ff9a40">●</b> fogueira &nbsp; <b style="color:#ffe060">●</b> ' + ({ cave: 'cristal', forest: 'vagalume', vila: 'lampião', pantano: 'cristal d\'água', vulcao: 'cristal' }[G.reg] || 'missão') + ' &nbsp; <b style="color:#7ab0ff">●</b> amigo &nbsp; <b style="color:#ff9ad0">●</b> forma nova &nbsp; <b style="color:#bfe8ff">●</b> pérola &nbsp; <b style="color:#ffffff">●</b> pena' + (pw('pisca') ? '' : ' (aparece depois do Curupira)') + ' &nbsp; <b style="color:#ff4a5a">●</b> chefe</p>', el => {
   const cv = el.querySelector('canvas'), x = cv.getContext('2d'), S = G.C.S; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; S.forEach(s => { a = Math.min(a, s.p.x); b = Math.max(b, s.p.x); c = Math.min(c, s.p.z); d = Math.max(d, s.p.z); });
   const sc = 540 / Math.max(b - a, d - c), X = p => 30 + (p.x - a) * sc + (540 - (b - a) * sc) / 2, Y = p => 30 + (p.z - c) * sc + (540 - (d - c) * sc) / 2;
-  x.fillStyle = 'rgba(10,14,40,.6)'; x.fillRect(0, 0, 600, 600); x.lineCap = 'round'; x.strokeStyle = { cave: '#3a3a7a', pantano: '#3a5a44', vulcao: '#7a3a24', neve: '#7a8aa8' }[G.reg] || '#4a6a3a'; x.beginPath(); S.forEach((s, i) => { if (i % 3) return; x.lineWidth = s.w * sc * 2; x.lineTo(X(s.p), Y(s.p)); }); x.stroke();
+  x.fillStyle = 'rgba(10,14,40,.6)'; x.fillRect(0, 0, 600, 600); x.lineCap = 'round'; x.strokeStyle = { cave: '#3a3a7a', pantano: '#3a5a44', vulcao: '#7a3a24', neve: '#7a8aa8', cerrado: '#8a6a40' }[G.reg] || '#4a6a3a'; x.beginPath(); S.forEach((s, i) => { if (i % 3) return; x.lineWidth = s.w * sc * 2; x.lineTo(X(s.p), Y(s.p)); }); x.stroke();
   x.strokeStyle = '#c8a878'; x.lineWidth = 3; x.beginPath(); S.forEach((s, i) => { if (i % 3 === 0) x.lineTo(X(s.p), Y(s.p)); }); x.stroke();
   const dot = (p, col, r) => { x.fillStyle = col; x.beginPath(); x.arc(X(p), Y(p), r, 0, 6.28); x.fill(); };
   G.cps.forEach(cp => dot(cp.p, cp.on ? '#ff9a40' : '#6a4a30', 7)); (G.C.lakes || []).forEach(l => { x.fillStyle = 'rgba(60,140,220,.5)'; x.beginPath(); x.arc(X(l), Y(l), l.r * sc, 0, 6.28); x.fill(); }); (G.C.ices || []).forEach(l => { x.fillStyle = 'rgba(210,235,255,.6)'; x.beginPath(); x.arc(X(l), Y(l), l.r * sc, 0, 6.28); x.fill(); }); (G.C.lavas || []).forEach(l => { x.fillStyle = 'rgba(255,100,30,.65)'; x.beginPath(); x.arc(X(l), Y(l), l.r * sc, 0, 6.28); x.fill(); }); G.qc.forEach(q => dot(q.p, q.on ? '#ffe060' : '#7a7a7a', 7)); (G.perolas || []).forEach(p => { if (!p.got) dot(p.m.position, '#bfe8ff', 4); }); const fs = formasTem(); (G.animals || []).concat(G.swim || []).forEach(a => { if (FORMAS[a.n] && !fs.includes(a.n)) dot(a.g.position, '#ff9ad0', 4); }); if (pw('pisca')) (G.penas || []).forEach(p => dot(p.g.position, '#ffffff', 5)); G.npcs.forEach(n => dot(n.p, '#7ab0ff', 6)); if (G.side) G.side.items.forEach(it => { if (!it.got && ((sv().side || {})[G.reg] || {}).on) dot(it.g.position, '#ffd040', 5); });
@@ -1319,7 +1319,7 @@ function buildPantano(q) {
     if (j < R - 1) for (let k = 0; k < K - 1; k++) { const a = j * K + k, b = a + 1, c2 = a + K, d2 = b + K; idx.push(a, c2, b, b, c2, d2); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, side: T.DoubleSide });
-  new T.TextureLoader().load('arte/texturas/floresta/forest_ground_04_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  new T.TextureLoader().load('arte/texturas/pantano/brown_mud_leaves_01_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
   const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
   const C = lakeFin({ S, N, curve, groundY, ceilY, mesh, open: true, plank }, LK); C.lakes.forEach((l, k) => l.y = raw(LK[k].i0, LK[k].d0) + LK[k].dep - .4); return C; }
 function mangroveGeo(seed) { let a = seed * 131 + 7; const r = () => (a = (a * 16807) % 2147483647) / 2147483647, wood = [], moss = [];
@@ -1473,7 +1473,7 @@ function buildVulcao(q) {
     if (j < R - 1) for (let k = 0; k < K - 1; k++) { const a = j * K + k, b = a + 1, c2 = a + K, d2 = b + K; idx.push(a, c2, b, b, c2, d2); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide, color: '#b8b0a8' });
-  new T.TextureLoader().load('arte/texturas/floresta/forest_ground_04_diff_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  new T.TextureLoader().load('arte/texturas/vulcao/rocks_ground_02_col_1k.jpg', tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
   const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
   const C = { S, N, curve, groundY, ceilY, mesh, open: true, lakes: [] }; C.lavas = LV.map(l => { const s = S[l.i0], p = s.p.clone().addScaledVector(s.r, l.d0); return { x: p.x, z: p.z, r: l.R * .92, y: groundY(l.i0, l.d0) + l.dep - .55, i0: l.i0, R: l.R }; }); return C; }
 function lavaMat() { return new T.ShaderMaterial({ uniforms: { t: { value: 0 }, hot: { value: new T.Color('#ffb030') }, mid: { value: new T.Color('#ff3a08') }, crust: { value: new T.Color('#1a0806') } },
@@ -1681,7 +1681,7 @@ function buildNeve(q) {
       const P = s.p.clone().addScaledVector(s.r, d), o = (j * K + k) * 3; pos[o] = P.x; pos[o + 1] = y; pos[o + 2] = P.z; col[o] = tmp.r; col[o + 1] = tmp.g; col[o + 2] = tmp.b; uv[(j * K + k) * 2] = d / 5; uv[(j * K + k) * 2 + 1] = i * .11; }
     if (j < R - 1) for (let k = 0; k < K - 1; k++) { const a = j * K + k, b = a + 1, c2 = a + K, d2 = b + K; idx.push(a, c2, b, b, c2, d2); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75, metalness: 0, side: T.DoubleSide });
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75, metalness: 0, side: T.DoubleSide }); chaoTex(mat, 'arte/texturas/neve/snow_02_diff_1k.jpg', 'arte/texturas/neve/snow_02_rough_1k.jpg');
   const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
   const C = { S, N, curve, groundY, ceilY, mesh, open: true, lakes: [] }; C.ices = IC.map((l, k) => { const s = S[l.i0], p = s.p.clone().addScaledVector(s.r, l.d0); return { x: p.x, z: p.z, r: l.R * .92, y: iceY[k] }; }); return C; }
 // araucária: tronco reto e copa em forma de taça (bem do sul do Brasil)
@@ -1823,7 +1823,7 @@ const SIDE = {
     offer: ['Ei, ei! Antes de ir... eu juntei cinco pinhões para o inverno e o vento espalhou tudo!', 'Me traga os pinhões e eu te dou um gorro de lã igual ao meu.'], thanks: ['Pinhões! Agora o inverno vai ser gostoso. Tome o gorro, ele é quentinho!'] } };
 const ACES = { nada: ['Nenhum', '—'], capacete: ['Capacete de mineiro', '⛑️', 'Missão do Tito (caverna)'], flores: ['Coroa de flores', '🌸', 'Missão da Dona Capivara (floresta)'], palha: ['Chapéu de palha', '👒', 'Missão da Dona Galinha (vila)'], saci: ['Gorro do Saci', '🔴', 'Vença o Saci'],
   laco: ['Laço de flor', '🎀', 'Missão do Seu Cururu (pântano)'], oculos: ['Óculos de proteção', '🥽', 'Missão da Dona Coruja (vulcão)'], gorro: ['Gorro de lã', '🧶', 'Missão do Seu Quati (serra)'], coroa: ['Coroa da Luz', '👑', 'Termine todas as regiões'] };
-function acesTem() { const s = sv(), l = ['nada'].concat(s.aces || []); if (s.vila && !l.includes('saci')) l.push('saci'); if (s.neve && !l.includes('coroa')) l.push('coroa'); return l; }
+function acesTem() { const s = sv(), l = ['nada'].concat(s.aces || []); if (s.vila && !l.includes('saci')) l.push('saci'); if ((s.neve || s.cerrado) && !l.includes('coroa')) l.push('coroa'); return l; }
 function aceMesh(id) { const g = new T.Group();
   if (id === 'capacete') { const h = new T.Mesh(new T.SphereGeometry(.3, 18, 10, 0, 6.28, 0, Math.PI / 2), SM('#f0c020', { roughness: .35, metalness: .2 })); g.add(h); const br = new T.Mesh(new T.TorusGeometry(.3, .03, 6, 24), SM('#d0a010')); br.rotation.x = Math.PI / 2; g.add(br); const lp = new T.Mesh(new T.CylinderGeometry(.07, .08, .08, 12), SM('#ffffff', { emissive: '#fff0a0', emissiveIntensity: 1.5 })); lp.rotation.x = Math.PI / 2; lp.position.set(0, .16, .28); g.add(lp); const gl = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,240,170'), color: '#fff0a0', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); gl.scale.setScalar(.6); gl.position.copy(lp.position); g.add(gl); }
   else if (id === 'flores') { const r = new T.Mesh(new T.TorusGeometry(.26, .04, 6, 24), SM('#3a8a3a')); r.rotation.x = Math.PI / 2; g.add(r); ['#ff6aa8', '#ffe040', '#ffffff', '#b07aff', '#ff8a40', '#ff6aa8', '#ffe040'].forEach((c, k) => { const f = new T.Mesh(new T.SphereGeometry(.07, 8, 6), SM(c, { emissive: c, emissiveIntensity: .2 })); const a = k / 7 * 6.28; f.position.set(Math.cos(a) * .26, .03, Math.sin(a) * .26); g.add(f); }); }
@@ -1833,6 +1833,7 @@ function aceMesh(id) { const g = new T.Group();
   else if (id === 'oculos') { const fr = SM('#2a2a30', { metalness: .6 }), ln = new T.MeshStandardMaterial({ color: '#ff9a30', emissive: '#ff6a10', emissiveIntensity: .4, transparent: true, opacity: .7, metalness: .5, roughness: .1 }); for (const s of [-1, 1]) { const r = new T.Mesh(new T.TorusGeometry(.11, .025, 6, 18), fr); r.position.set(s * .13, 0, 0); g.add(r); const l = new T.Mesh(new T.CircleGeometry(.1, 16), ln); l.position.set(s * .13, 0, .005); g.add(l); } const st = new T.Mesh(new T.BoxGeometry(.5, .04, .02), fr); st.position.z = -.02; g.add(st); g.userData.front = 1; }
   else if (id === 'gorro') { const c = new T.Mesh(new T.ConeGeometry(.27, .42, 18), SM('#3a6ad8', { roughness: .95 })); c.position.y = .2; g.add(c); const b = new T.Mesh(new T.TorusGeometry(.26, .06, 8, 24), SM('#f4f4f4', { roughness: 1 })); b.rotation.x = Math.PI / 2; b.position.y = .02; g.add(b); const p = new T.Mesh(new T.SphereGeometry(.09, 10, 8), SM('#ffffff', { roughness: 1 })); p.position.y = .44; g.add(p); }
   else if (id === 'coroa') { const gold = SM('#ffd24a', { metalness: .9, roughness: .2, emissive: '#6a4a00', emissiveIntensity: .3 }), b = new T.Mesh(new T.CylinderGeometry(.27, .27, .12, 20, 1, true), gold); b.material.side = T.DoubleSide; g.add(b); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28, s = new T.Mesh(new T.ConeGeometry(.06, .18, 5), gold); s.position.set(Math.cos(a) * .27, .14, Math.sin(a) * .27); g.add(s); const j = new T.Mesh(new T.SphereGeometry(.035, 8, 6), SM(['#4ad8ff', '#ff4a8a', '#7aff6a'][k % 3], { emissive: ['#4ad8ff', '#ff4a8a', '#7aff6a'][k % 3], emissiveIntensity: .8 })); j.position.set(Math.cos(a) * .28, .04, Math.sin(a) * .28); g.add(j); } }
+  else if (id === 'couro') { const c = SM('#7a4a22', { roughness: .75 }), b = new T.Mesh(new T.CylinderGeometry(.5, .5, .03, 24), c); b.position.y = .02; g.add(b); const cr = new T.Mesh(new T.CylinderGeometry(.22, .28, .26, 16), c); cr.position.y = .15; g.add(cr); const fx = new T.Mesh(new T.TorusGeometry(.26, .025, 6, 20), SM('#3a2010')); fx.rotation.x = Math.PI / 2; fx.position.y = .07; g.add(fx); const st = new T.Mesh(new T.CircleGeometry(.07, 5), SM('#ffd24a', { metalness: .8, roughness: .3, side: T.DoubleSide })); st.position.set(0, .16, .25); g.add(st); }
   return g; }
 function aceApply() { if (!G || !G.pl) return; const L = G.pl.lume; if (L.ace) { L.ace.parent && L.ace.parent.remove(L.ace); L.ace = null; } const id = sv().ace || 'nada'; if (id === 'nada' || !acesTem().includes(id)) return; const m = aceMesh(id); L.ace = m;
   if ((G.forma || 'lume') === 'lume') { if (m.userData.front) { m.position.set(0, .3, .5); m.scale.setScalar(1.25); } else m.position.y = .92; L.g.add(m); } else { m.scale.setScalar(1.6); if (m.userData.front) m.position.set(0, .1, .3); else m.position.y = .45; L.fl.add(m); } }
@@ -1859,11 +1860,11 @@ function missoesPanel() { const s = sv(), sd = s.side || {}; subPanel('Missões 
 const CREDITOS = [['LUME', 'Um jogo da Thunderhill Games'], ['Ideia, história e direção', 'Thunderhill Games'], ['Programação, efeitos e música gerada', 'Feito em three.js com a ajuda do Claude (Anthropic)'],
   ['Personagens e animais', 'Kit "A Última Luz" (Thunderhill Games) e formas feitas no próprio jogo'], ['Pedras e texturas da caverna', '"70 Stylized Rocks" por OndyRen — CC BY 4.0'],
   ['Árvores e natureza', '"Tree low poly lowpoly" por 00amza · "Maple tree" por atrodler · "Clovers" por Studio Lab · "Stylized log and plants" por Cyril43 — todos CC BY 4.0'], ['Pacote de árvores', '"Tree pack low poly" (Nilo AI)'],
-  ['Peixes', '"The Fish Particle" por Loïc Norgeot — CC BY 4.0'], ['Texturas de chão, neve, lama e rocha', 'Poly Haven — CC0'], ['Lendas brasileiras', 'Curupira, Saci, Iara, Boitatá e Lobisomem: histórias que o povo conta há séculos'],
+  ['Peixes', '"The Fish Particle" por Loïc Norgeot — CC BY 4.0'], ['Texturas de chão, neve, lama e rocha', 'Poly Haven — CC0'], ['Lendas brasileiras', 'Curupira, Saci, Iara, Boitatá, Lobisomem e Mula sem Cabeça: histórias que o povo conta há séculos'],
   ['Obrigado por jogar!', 'A luz voltou para todas as regiões. Mas ainda tem pena dourada, pérola e acessório escondido por aí...']];
 function creditos(fromPause) { const html = '<div class="rolo"><div>' + CREDITOS.map(([h, t]) => '<h3>' + h + '</h3><p>' + t + '</p>').join('') + '</div></div>';
   if (fromPause) return subPanel('Créditos', html); lsave(x => { x.fim = 1; }); const el = G.ui.querySelector('.panel'); el.hidden = false; el.innerHTML = '<div class="wide fim"><h2>Fim... por enquanto!</h2>' + html + '</div>';
-  [['Voltar ao menu', () => quit(), 1], ['Continuar explorando', () => { quit(true); setTimeout(() => start(G0dif, 'neve'), 50); }]].forEach(([t, f, m]) => { const b = document.createElement('button'); b.textContent = t; if (m) b.className = 'main'; b.onclick = f; el.firstChild.appendChild(b); }); [0, 4, 7, 12].forEach((n, k) => setTimeout(() => sChime(n), k * 500)); }
+  [['Voltar ao menu', () => quit(), 1], ['Continuar explorando', () => { quit(true); setTimeout(() => start(G0dif, 'cerrado'), 50); }]].forEach(([t, f, m]) => { const b = document.createElement('button'); b.textContent = t; if (m) b.className = 'main'; b.onclick = f; el.firstChild.appendChild(b); }); [0, 4, 7, 12].forEach((n, k) => setTimeout(() => sChime(n), k * 500)); }
 Object.assign(TALK, {
   guara0: ['Ah... uma luz! Faz tanto tempo que eu não vejo uma chama quentinha.', 'Eu sou a Dona Guará, a loba-guará. Moro aqui na serra desde filhote.', 'A escuridão subiu a montanha e congelou os cristais. Um deles ficou preso dentro de um bloco de gelo!', 'Para derreter o gelo, use a Chama do Boitatá bem pertinho. Ou venha correndo como cavalo e quebre tudo!', 'E cuidado no lago congelado: o gelo é liso, você escorrega.'],
   guara1: ['Ainda tem cristal apagado. Um está no meio do lago gelado, outro no alto de uma pedra e outro dentro do bloco de gelo.', 'Quando sentir frio, descanse perto das fogueiras.'],
@@ -1993,6 +1994,257 @@ function vidaTick(dt) { const P = G.pl, t = G.t;
   const B = G.boss; if (B && G.bossOn && !G.bossDead && B.half && G.q !== 'low') { if (!B.aura) { B.aura = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,60,40'), color: '#ff4020', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .5 })); G.scene.add(B.aura); }
     const bb = B.g.position; B.aura.position.set(bb.x, bb.y + (G.R.hitY || 1.5), bb.z); B.aura.scale.setScalar(7 + Math.sin(t * 5) * 1.2); B.aura.material.opacity = .25 + .15 * Math.sin(t * 5); B.aura.visible = B.g.visible !== false; } else if (B && B.aura) B.aura.visible = false; }
 
+/* ================= sombra viva: chefões e amigos pretos, com contorno de luz, veias brilhando e olhos acesos ================= */
+const SV_COR = { rei: ['#ff2060', '#ff6090'], curupira: ['#ff7a20', '#ffc040'], saci: ['#ff3030', '#ffe040'], iara: ['#30ffd0', '#b0fff4'], boitata: ['#ff9a30', '#fff0a0'], lobisomem: ['#7ab8ff', '#ffd040'], mula: ['#ff5a10', '#ffe080'] };
+const SV_AMIGO = ['#ffc860', '#fff2b0'], SV_BOA = new T.Color('#ffd870');
+function svOn() { return (sv().visual || 'sombra') === 'sombra'; }
+function svMat(m, rim, lite) { if (m.userData.sv || m.userData.rim) return null; m.userData.sv = 1; const hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, hsl.s * .55, .02 + hsl.l * .07);
+  m.roughness = Math.min(1, .35 + m.roughness * .35); m.metalness = Math.max(m.metalness || 0, .18);
+  if (lite) { if (m.emissive && m.emissive.getHex() === 0) { m.emissive.set(rim); m.emissiveIntensity = .07; } m.needsUpdate = true; return null; }
+  const u = { uRim: { value: new T.Color(rim) }, uT: MU.t, uV: { value: 1 } };
+  m.onBeforeCompile = sh => { sh.uniforms.uRim = u.uRim; sh.uniforms.uT = u.uT; sh.uniforms.uV = u.uV;
+    sh.vertexShader = 'varying vec3 vSvP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSvP = position;');
+    sh.fragmentShader = 'uniform vec3 uRim; uniform float uT; uniform float uV; varying vec3 vSvP;\nfloat svN(vec3 p) { return sin(p.x + sin(p.y * .7)) * sin(p.y * 1.3 + sin(p.z * .8)) * sin(p.z * 1.1 + p.x * .4); }\n' +
+      sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ #ifdef FLAT_SHADED
+ vec3 svNg = normal;
+ #else
+ vec3 svNg = normalize(vNormal);
+ #endif
+ float svRim = pow(1. - abs(dot(normalize(vViewPosition), svNg)), 3.);
+ vec3 svQ = vSvP * 3.2;
+ float svA = abs(svN(svQ) + .5 * svN(svQ * 2.3 + 3.1));
+ float svVein = smoothstep(.06, .0, svA) * (.5 + .5 * sin(uT * 2.4 + vSvP.y * 6. + vSvP.x * 3.));
+ float svDot = smoothstep(.93, 1., svN(svQ * 3.7 + 7.)) * .5;
+ totalEmissiveRadiance += uRim * (svRim * 1.3 + (svVein * .32 + svDot * .25) * uV);`); };
+  m.customProgramCacheKey = () => 'svivo'; m.needsUpdate = true; return u; }
+function sombraViva(root, rim, eye, boss) { if (!root || root.userData.sv) return null; root.userData.sv = 1; const lite = G.q === 'low', maxR = new Map(), us = [], eyes = [];
+  root.updateMatrixWorld(true); const ws = new V3();
+  root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(ws); const r = o.geometry.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z); maxR.set(o.material, Math.max(maxR.get(o.material) || 0, r)); });
+  root.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const m = o.material; if (m.blending === T.AdditiveBlending || m.userData.svDone) return; const r = maxR.get(m), hsl = {}; if (!m.color) return; m.color.getHSL(hsl);
+    if (m.isMeshBasicMaterial) { if (r < .3 && !m.transparent) { m.userData.svDone = 1; m.color.set(eye); eyes.push(o); } return; }
+    if (!m.isMeshStandardMaterial) return;
+    if (r < .22 && hsl.l > .72) { m.userData.svDone = 1; if (m.emissive) { m.emissive.set(eye); m.emissiveIntensity = .35; } return; } // dentes, garras, chifres: ficam claros e brilham de leve
+    m.userData.svDone = 1; const u = svMat(m, rim, lite); if (u) us.push(u); });
+  const o = { g: root, us, boss, rim: new T.Color(rim), motes: null, smk: [] };
+  if (!lite) { const bb = new T.Box3().setFromObject(root), sz = bb.getSize(new V3()), inv = 1 / (root.scale.x || 1), h = Math.max(1, sz.y) * inv, rr = Math.max(.6, Math.max(sz.x, sz.z) * .5) * inv;
+    eyes.forEach(e => { if (!e.geometry.boundingSphere) e.geometry.computeBoundingSphere(); const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: eye, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .85 })); s.scale.setScalar(Math.max(.25, e.geometry.boundingSphere.radius * 7)); e.add(s); });
+    const n = boss ? 40 : 18, g = new T.BufferGeometry(), p = new Float32Array(n * 3), sd = []; for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, d = rr * (.5 + Math.random() * .7); p[k * 3] = Math.cos(a) * d; p[k * 3 + 1] = Math.random() * h; p[k * 3 + 2] = Math.sin(a) * d; sd.push(.25 + Math.random() * .6); }
+    g.setAttribute('position', new T.BufferAttribute(p, 3)); const pm = new T.Points(g, new T.PointsMaterial({ size: boss ? .2 : .12, map: glowTex(), color: rim, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); pm.frustumCulled = false; root.add(pm); o.motes = { m: pm, h, sd };
+    const sm = new T.SpriteMaterial({ map: smokeTex(), color: '#050308', transparent: true, depthWrite: false, opacity: .45 }); for (let k = 0; k < (boss ? 5 : 3); k++) { const s = new T.Sprite(sm); const a = k / (boss ? 5 : 3) * 6.28; s.position.set(Math.cos(a) * rr * .5, .25, Math.sin(a) * rr * .5); s.scale.setScalar(rr * 1.4); root.add(s); o.smk.push({ s, a, ph: Math.random() * 6 }); } }
+  (G.svl = G.svl || []).push(o); return o; }
+function svTick(dt) { if (G._svv == null) G._svv = svOn(); if (!G._svv) return; const t = G.t;
+  (G.npcs || []).forEach(n => { if (n.g && !n.g.userData.sv) sombraViva(n.g, SV_AMIGO[0], SV_AMIGO[1], false); });
+  const B = G.boss; if (B && B.g && !B.g.userData.sv) { const c = SV_COR[G.R.bossId] || SV_COR.rei; sombraViva(B.g, c[0], c[1], true); }
+  (G.clones || []).forEach(c => { if (c.g && !c.g.userData.sv) { const k = SV_COR.curupira; sombraViva(c.g, k[0], k[1], true); } });
+  (G.svl || []).forEach(o => { if (!o.g.parent) return; if (o.boss && B && o.g === B.g) { if (G.bossDead) o.us.forEach(u => u.uRim.value.lerp(SV_BOA, Math.min(1, dt * 1.5))); o.us.forEach(u => u.uV.value = B.half && !G.bossDead ? 1.6 + .8 * Math.sin(t * 9) : 1 + .3 * Math.sin(t * 2)); }
+    if (o.motes && o.g.visible) { const a = o.motes.m.geometry.attributes.position, h = o.motes.h; for (let k = 0; k < a.count; k++) { let y = a.getY(k) + dt * o.motes.sd[k]; if (y > h * 1.15) y = 0; a.setY(k, y); } a.needsUpdate = true; o.motes.m.material.opacity = .5 + .3 * Math.sin(t * 3); if (o.boss && G.bossDead) o.motes.m.material.color.lerp(SV_BOA, Math.min(1, dt)); }
+    o.smk.forEach(s => { s.ph += dt; s.s.material.rotation = s.ph * .3; s.s.material.opacity = (G.bossDead && o.boss ? .15 : .4) + .1 * Math.sin(s.ph); s.s.position.y = .25 + Math.sin(s.ph * .8) * .1; }); }); }
+
+/* ================= região 7: o Cerrado da Mula sem Cabeça ================= */
+function buildCerrado(q) {
+  const N = 560, pts = [];
+  for (let i = 0; i <= 12; i++) pts.push(new V3(Math.sin(i * .62) * 20 + Math.sin(i * 1.6) * 5, Math.sin(i * .45) * 3 + Math.sin(i * 1.2) * 1.2, -i * 27));
+  const curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', .5), S = [];
+  for (let i = 0; i < N; i++) { const u = i / (N - 1), p = curve.getPointAt(u), t = curve.getTangentAt(u), r = new V3().crossVectors(new V3(t.x, 0, t.z).normalize(), new V3(0, 1, 0)).normalize();
+    const arena = Math.exp(-Math.pow((u - .86) / .06, 2)), start = Math.exp(-Math.pow(u / .04, 2)), vereda = Math.exp(-Math.pow((u - .36) / .04, 2));
+    const w = 12 + 2.5 * Math.sin(u * 17) + arena * 17 + start * 3 + vereda * 8;
+    S.push({ u, p, t, r, w, H: 40, yb: p.y - 3, arena }); }
+  const LK = mkLakes(S, N, [[.36, .45, 9, 2.6], [.58, -.6, 5, 1.6]]);
+  const groundY = (i, d) => { const s = S[clamp(i | 0, 0, N - 1)]; return -lakeDep(LK, i, d) + s.yb + .45 * noise(i * .06, d * .22) + .2 * noise(i * .25, d * .7) + Math.max(0, Math.abs(d) - (s.w + 4)) * .3; };
+  const ceilY = (i, d) => groundY(i, d) + 30;
+  const K = 34, R = Math.floor(N / 2), pos = new Float32Array(R * K * 3), col = new Float32Array(R * K * 3), uv = new Float32Array(R * K * 2), idx = [];
+  const cRed = new T.Color('#b0603a'), cGold = new T.Color('#c8a85a'), cGreen = new T.Color('#7a8a40'), cDry = new T.Color('#a88a50'), tmp = new T.Color();
+  for (let j = 0; j < R; j++) { const i = Math.min(N - 1, j * 2), s = S[i], ext = s.w + 18;
+    for (let k = 0; k < K; k++) { const d = lerp(ext, -ext, k / (K - 1)), y = groundY(i, d), trail = clamp(1 - Math.abs(d + Math.sin(i * .05) * 1.6) / 2.6, 0, 1), wet = clamp(lakeDep(LK, i, d) * 2 + lakeDep(LK.map(l => ({ ...l, R: l.R * 1.6 })), i, d) * .6, 0, 1);
+      tmp.copy(cGold).lerp(cDry, clamp(noise(i * .09, d * .14) * 1.2, 0, 1)).lerp(cGreen, clamp(noise(i * .05 + 9, d * .1) - .2, 0, .7)).lerp(cGreen, wet).lerp(cRed, trail * .85);
+      const P = s.p.clone().addScaledVector(s.r, d), o = (j * K + k) * 3; pos[o] = P.x; pos[o + 1] = y; pos[o + 2] = P.z; col[o] = tmp.r; col[o + 1] = tmp.g; col[o + 2] = tmp.b; uv[(j * K + k) * 2] = d / 5; uv[(j * K + k) * 2 + 1] = i * .11; }
+    if (j < R - 1) for (let k = 0; k < K - 1; k++) { const a = j * K + k, b = a + 1, c2 = a + K, d2 = b + K; idx.push(a, c2, b, b, c2, d2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0, side: T.DoubleSide }); chaoTex(mat, 'arte/texturas/caverna/red_laterite_soil_stones_diff_1k.jpg');
+  const mesh = new T.Mesh(g, mat); mesh.receiveShadow = q !== 'low';
+  return lakeFin({ S, N, curve, groundY, ceilY, mesh, open: true }, LK); }
+function chaoTex(mat, file, rough) { new T.TextureLoader().load(file, tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.needsUpdate = true; }, undefined, () => { });
+  if (rough && G && G.q !== 'low') new T.TextureLoader().load(rough, tx => { tx.wrapS = tx.wrapT = T.RepeatWrapping; mat.roughnessMap = tx; mat.needsUpdate = true; }, undefined, () => { }); }
+// árvore torta do cerrado (pequizeiro / ipê): tronco grosso de casca, galhos tortos e copa baixa
+function tortaGeo(seed, ipe) { let a = seed * 71 + 5; const r = () => (a = (a * 16807) % 2147483647) / 2147483647, parts = [], br = [.12, .07, .04], lf = ipe ? [.85, .45, .01] : [.08, .17, .03], lf2 = ipe ? [.95, .6, .05] : [.12, .22, .04];
+  let p = new V3(0, -.3, 0), dir = new V3((r() - .5) * .6, 1, (r() - .5) * .6).normalize(); const H = 2.2 + r() * 1.4;
+  for (let k = 0; k < 3; k++) { const n = p.clone().addScaledVector(dir, H / 3); parts.push([...cylB(p, n, .34 - k * .07, .27 - k * .07, 7), br]); p = n; dir.add(new V3((r() - .5) * .8, .1, (r() - .5) * .8)).normalize(); }
+  const nb = 4 + (r() * 3 | 0); for (let k = 0; k < nb; k++) { const an = k / nb * 6.28 + r(), L = 1.4 + r() * 1.4, mid = p.clone().add(new V3(Math.cos(an) * L * .5, .5 + r() * .5, Math.sin(an) * L * .5)), tip = p.clone().add(new V3(Math.cos(an) * L, .9 + r() * .9, Math.sin(an) * L));
+    parts.push([...cylB(p, mid, .14, .1, 5), br]); parts.push([...cylB(mid, tip, .1, .05, 5), br]);
+    for (let j = 0; j < 3; j++) { const c = new T.IcosahedronGeometry(.75 + r() * .5, 1); c.scale(1.2, .55, 1.2); parts.push([c, new T.Matrix4().makeTranslation(tip.x + (r() - .5) * .8, tip.y + (r() - .3) * .4, tip.z + (r() - .5) * .8), j % 2 ? lf : lf2]); } }
+  return mergeG(parts, true); }
+// buriti: palmeira alta das veredas
+function buritiGeo(seed) { let a = seed * 37 + 3; const r = () => (a = (a * 16807) % 2147483647) / 2147483647, parts = [], H = 9 + r() * 4, br = [.16, .12, .08], gr = [.07, .17, .03];
+  parts.push([...cylB(new V3(0, -.3, 0), new V3(0, H, 0), .4, .32, 8), br]);
+  for (let k = 0; k < 11; k++) { const an = k / 11 * 6.28 + r() * .3, el = .2 + r() * .7, L = 3 + r(); const stem = new V3(Math.cos(an) * L * Math.cos(el), H + Math.sin(el) * L * .6, Math.sin(an) * L * Math.cos(el)); parts.push([...cylB(new V3(0, H, 0), stem, .06, .04, 4), gr]);
+    const fan = new T.CircleGeometry(1.5, 10, -.9, 1.8); const m = new T.Matrix4().lookAt(stem, new V3(0, H, 0), new V3(0, 1, 0)); m.setPosition(stem); parts.push([fan, m, gr]); }
+  for (let k = 0; k < 5; k++) { const c = new T.SphereGeometry(.18, 6, 5); parts.push([c, new T.Matrix4().makeTranslation(Math.cos(k) * .45, H - .4, Math.sin(k) * .45), [.45, .18, .08]]); }
+  return mergeG(parts, true); }
+function cupinzeiroGeo(seed) { let a = seed * 13 + 7; const r = () => (a = (a * 16807) % 2147483647) / 2147483647, parts = [], c = [.3, .1, .045];
+  const m = new T.LatheGeometry([0, .2, .5, .75, .9, 1].map((y, k) => new T.Vector2((1 - y) * (1.3 + r() * .3) + .15 + Math.sin(y * 9 + seed) * .06, y * (2.2 + r() * 1.6))), 10); parts.push([m, null, c]);
+  for (let k = 0; k < 3; k++) { const b = new T.ConeGeometry(.4 + r() * .3, 1 + r(), 7); parts.push([b, new T.Matrix4().makeTranslation((r() - .5) * 1.4, .5 + r() * .6, (r() - .5) * 1.4), [.26, .09, .04]]); } return mergeG(parts, true); }
+function decorateCerrado(G) { const { C, scene, q } = G, lite = q === 'low', m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3(); let a = 89; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647; G.cols = G.cols || [];
+  const inLake = (P, m) => (C.lakes || []).some(l => Math.hypot(P.x - l.x, P.z - l.z) < l.r + (m || 1.5)), am = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
+  const scatter = (geo, n, dMin, dMax, z0, z1, solid, mat, out) => { const im = new T.InstancedMesh(geo, mat || am, n); let c = 0; for (let k = 0; k < n * 4 && c < n; k++) { const u = .015 + rnd() * .97, i = Math.round(u * (C.N - 1)), s = C.S[i], d = (rnd() < .5 ? -1 : 1) * (s.w * dMin + rnd() * dMax), P = s.p.clone().addScaledVector(s.r, d); if (inLake(P) || Math.abs(u - .745) < .025 || (s.arena > .5 && Math.abs(d) < s.w * .8)) continue; P.y = C.groundY(i, d) - .15;
+      qt.setFromEuler(new T.Euler(0, rnd() * 6.3, 0)); const z = z0 + rnd() * (z1 - z0); m4.compose(P, qt, sc.set(z, z, z)); im.setMatrixAt(c++, m4); if (solid && Math.abs(d) < s.w) G.cols.push({ x: P.x, z: P.z, r: solid * z, top: P.y + 3 * z }); if (out) out.push(P); }
+    im.count = c; im.castShadow = !lite; im.receiveShadow = true; scene.add(im); return im; };
+  [0, 1, 2].forEach(v => scatter(tortaGeo(v + 3, false), lite ? 10 : 22, .75, 16, .8, 1.3, .4));
+  [0, 1].forEach(v => scatter(tortaGeo(v + 11, true), lite ? 5 : 10, .8, 14, .9, 1.3, .4));
+  const tops = []; [0, 1].forEach(v => scatter(cupinzeiroGeo(v), lite ? 12 : 26, .5, 14, .7, 1.4, .9, null, tops));
+  // buritis em volta das veredas
+  { const geo = buritiGeo(2); (C.lakes || []).forEach(l => { const n = lite ? 4 : 9, im = new T.InstancedMesh(geo, am, n); for (let k = 0; k < n; k++) { const an = k / n * 6.28 + rnd() * .4, rr = l.r + 1.5 + rnd() * 4, P = new V3(l.x + Math.cos(an) * rr, 0, l.z + Math.sin(an) * rr), lo = locate(C, P, l.i0); P.y = C.groundY(lo.i, lo.d) - .2; qt.setFromEuler(new T.Euler((rnd() - .5) * .12, rnd() * 6.3, (rnd() - .5) * .12)); const z = .8 + rnd() * .4; m4.compose(P, qt, sc.set(z, z, z)); im.setMatrixAt(k, m4); G.cols.push({ x: P.x, z: P.z, r: .5, top: P.y + 10 }); } im.castShadow = !lite; scene.add(im); }); }
+  // capim dourado e capim alto que balança
+  { const bl = new T.PlaneGeometry(.08, 1, 1, 3); bl.translate(0, .5, 0); const parts = []; for (let k = 0; k < 7; k++) { const m = new T.Matrix4().makeRotationFromEuler(new T.Euler((Math.random() - .5) * .5, k * .9, (Math.random() - .5) * .5)); m.scale(new V3(1, .6 + Math.random() * .7, 1)); parts.push([bl, m, k % 3 ? [.5, .36, .1] : [.3, .3, .08]]); }
+    const tg = mergeG(parts, true), gm = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .9 }); gm.onBeforeCompile = sh => { sh.uniforms.uT = MU.t; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float sw = position.y * position.y; vec4 wp = instanceMatrix * vec4(0.,0.,0.,1.); transformed.x += sin(uT * 1.7 + wp.x * .3 + wp.z * .2) * .18 * sw; transformed.z += cos(uT * 1.3 + wp.z * .3) * .1 * sw;'); }; gm.customProgramCacheKey = () => 'capim';
+    scatter(tg, lite ? 260 : 900, 0, 1.25, .7, 1.4, 0, gm);
+    // flor do capim dourado: bolinhas que brilham ao sol
+    const fg = new T.SphereGeometry(.05, 5, 4), fm = new T.MeshStandardMaterial({ color: '#ffd84a', emissive: '#a07000', emissiveIntensity: .35, roughness: .4 }); scatter(fg, lite ? 120 : 420, 0, 1.2, .8, 1.6, 0, fm).position.y = 1; }
+  // chapadas ao fundo (morros de topo reto)
+  { const mm = new T.MeshBasicMaterial({ color: '#b06a48', fog: false }), tm = new T.MeshBasicMaterial({ color: '#6a7a3a', fog: false }); for (let k = 0; k < 8; k++) { const e = C.S[C.N - 1], an = (k - 3.5) * .34, dir = new V3(e.t.x, 0, e.t.z).normalize().applyAxisAngle(new V3(0, 1, 0), an), p = e.p.clone().addScaledVector(dir, 260 + hsh(k) * 140), H = 40 + hsh(k + 3) * 35, Rr = 50 + hsh(k + 5) * 60;
+      const m = new T.Mesh(new T.CylinderGeometry(Rr * .8, Rr, H, 9), mm); m.position.copy(p).setY(e.p.y - 20 + H / 2); scene.add(m); const top = new T.Mesh(new T.CylinderGeometry(Rr * .8, Rr * .8, 2, 9), tm); top.position.copy(p).setY(e.p.y - 20 + H + 1); scene.add(top); } }
+  // poeirinha dourada e vagalumes à noite
+  { const n = lite ? 120 : 360, g = new T.BufferGeometry(), p = new Float32Array(n * 3); for (let k = 0; k < n; k++) { p[k * 3] = (rnd() - .5) * 50; p[k * 3 + 1] = rnd() * 8; p[k * 3 + 2] = (rnd() - .5) * 50; } g.setAttribute('position', new T.BufferAttribute(p, 3));
+    G.dust = new T.Points(g, new T.PointsMaterial({ size: .1, map: glowTex('255,220,140'), color: '#ffd890', transparent: true, depthWrite: false, opacity: .6, blending: T.AdditiveBlending })); G.dust.frustumCulled = false; scene.add(G.dust); }
+  mistInit(G, lite ? 5 : 10, '#f0d8b0', lite ? .08 : .1, 1.2);
+  const eu = .985, ep = place(C, eu, 0, 3), es = C.S[Math.round(eu * (C.N - 1))], ex = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0 })); ex.position.copy(ep); ex.lookAt(ep.clone().sub(es.t)); scene.add(ex); G.exit = { m: ex, p: ep, open: false }; G.cupins = tops; }
+// amigos do cerrado
+function makeTamandua() { const g = new T.Group(), f = new T.MeshStandardMaterial({ color: '#6a5a48', roughness: .95 }), k = new T.MeshStandardMaterial({ color: '#1a1612', roughness: .95 }), w = new T.MeshStandardMaterial({ color: '#e8e0d0', roughness: .9 }), e = new T.MeshBasicMaterial({ color: '#111' });
+  const b = new T.Mesh(new T.SphereGeometry(.6, 16, 12), f); b.scale.set(.85, .85, 1.5); b.position.y = 1.1; g.add(b);
+  const stripe = new T.Mesh(new T.TorusGeometry(.5, .12, 6, 20, 3.4), k); stripe.rotation.set(-.3, Math.PI / 2, 0); stripe.position.set(0, 1.25, .3); g.add(stripe); const st2 = new T.Mesh(new T.TorusGeometry(.5, .08, 6, 20, 3.2), w); st2.rotation.set(-.3, Math.PI / 2, 0); st2.position.set(0, 1.3, .42); g.add(st2);
+  const nk = new T.Mesh(new T.CylinderGeometry(.18, .32, .8, 10), f); nk.rotation.x = 1.1; nk.position.set(0, 1.35, .95); g.add(nk); const sn = new T.Mesh(new T.CylinderGeometry(.05, .16, 1.1, 10), f); sn.rotation.x = 1.75; sn.position.set(0, 1.25, 1.75); g.add(sn); const no = new T.Mesh(new T.SphereGeometry(.05, 6, 5), k); no.position.set(0, 1.18, 2.3); g.add(no);
+  for (const s of [-1, 1]) { const ey = new T.Mesh(new T.SphereGeometry(.04, 6, 5), e); ey.position.set(s * .11, 1.42, 1.35); g.add(ey); const ea = new T.Mesh(new T.SphereGeometry(.07, 6, 5), f); ea.position.set(s * .15, 1.55, 1.15); g.add(ea);
+    for (const z of [.55, -.55]) { const lg = new T.Mesh(new T.CylinderGeometry(.12, .09, .8, 7), z > 0 ? w : f); lg.position.set(s * .3, .4, z); g.add(lg); const cl = new T.Mesh(new T.ConeGeometry(.04, .16, 4), w); cl.rotation.x = 1.4; cl.position.set(s * .3, .04, z + .12); g.add(cl); } }
+  for (let k = 0; k < 12; k++) { const h = new T.Mesh(new T.ConeGeometry(.12, 1.2, 5), f); h.position.set((k % 3 - 1) * .12, 1.3 + (k % 4) * .08, -1 - k * .06); h.rotation.x = -1 - (k % 3) * .2; g.add(h); }
+  // chapéu de couro de vaqueiro
+  const hm = new T.MeshStandardMaterial({ color: '#7a4a22', roughness: .7 }), br = new T.Mesh(new T.CylinderGeometry(.42, .42, .03, 18), hm); br.position.set(0, 1.72, 1.1); br.rotation.x = -.35; g.add(br); const cr = new T.Mesh(new T.CylinderGeometry(.18, .24, .2, 14), hm); cr.position.set(0, 1.82, 1.07); cr.rotation.x = -.35; g.add(cr); return g; }
+function makeSeriema() { const g = new T.Group(), f = new T.MeshStandardMaterial({ color: '#a89a80', roughness: .9 }), l = new T.MeshStandardMaterial({ color: '#e05a30' }), w = new T.MeshStandardMaterial({ color: '#f0e8dc' }), e = new T.MeshBasicMaterial({ color: '#111' });
+  const b = new T.Mesh(new T.SphereGeometry(.45, 14, 10), f); b.scale.set(.8, .9, 1.4); b.position.y = 1.6; g.add(b); const nk = new T.Mesh(new T.CylinderGeometry(.1, .16, .9, 8), f); nk.position.set(0, 2.15, .4); nk.rotation.x = .3; g.add(nk);
+  const h = new T.Mesh(new T.SphereGeometry(.18, 12, 10), w); h.position.set(0, 2.65, .55); g.add(h); const bk = new T.Mesh(new T.ConeGeometry(.06, .32, 6), l); bk.rotation.x = Math.PI / 2; bk.position.set(0, 2.62, .8); g.add(bk);
+  for (let k = 0; k < 6; k++) { const c = new T.Mesh(new T.ConeGeometry(.03, .28, 4), f); c.position.set(0, 2.85, .5 - k * .04); c.rotation.x = -.3 - k * .12; g.add(c); }
+  for (const s of [-1, 1]) { const ey = new T.Mesh(new T.SphereGeometry(.035, 6, 5), e); ey.position.set(s * .1, 2.7, .68); g.add(ey); const lg = new T.Mesh(new T.CylinderGeometry(.04, .03, 1.3, 6), l); lg.position.set(s * .14, .7, 0); g.add(lg); }
+  const t = new T.Mesh(new T.ConeGeometry(.2, 1, 8), f); t.rotation.x = -2; t.position.set(0, 1.5, -.9); g.add(t); g.scale.setScalar(1.05); return g; }
+// formas novas: onça-pintada e tatu-bola (bichos que o Lume pode aprender no Cerrado)
+function makeOnca() { const r = new T.Group(), b = new T.Group(), c = new T.MeshStandardMaterial({ color: '#d89a40', roughness: .8 }), dk = new T.MeshStandardMaterial({ color: '#2a1a10', roughness: .9 }), wh = new T.MeshStandardMaterial({ color: '#f4ecd8' }), k = new T.MeshBasicMaterial({ color: '#111' });
+  const sp = canvasTex(128, 128, (x) => { x.fillStyle = '#d89a40'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#e8b060'; x.fillRect(0, 70, 128, 58); for (let j = 0; j < 30; j++) { const px = Math.random() * 128, py = Math.random() * 128, rr = 5 + Math.random() * 5; x.strokeStyle = '#1a120a'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, rr, 0, 6.28); x.stroke(); x.fillStyle = '#b06a20'; x.beginPath(); x.arc(px, py, rr * .6, 0, 6.28); x.fill(); } });
+  c.map = sp; c.color.set('#ffffff');
+  const bd = new T.Mesh(new T.SphereGeometry(.5, 16, 12), c); bd.scale.set(.9, .85, 1.9); bd.position.y = .95; b.add(bd); const ch = new T.Mesh(new T.SphereGeometry(.45, 14, 10), c); ch.position.set(0, 1, .6); b.add(ch);
+  const h = new T.Mesh(new T.SphereGeometry(.38, 16, 12), c); h.scale.set(1.05, .9, 1); h.position.set(0, 1.25, 1.2); b.add(h); const mz = new T.Mesh(new T.SphereGeometry(.2, 12, 10), wh); mz.scale.set(1.1, .8, .9); mz.position.set(0, 1.13, 1.5); b.add(mz); const no = new T.Mesh(new T.SphereGeometry(.06, 8, 6), dk); no.position.set(0, 1.2, 1.67); b.add(no);
+  for (const s of [-1, 1]) { const ey = new T.Mesh(new T.SphereGeometry(.05, 8, 6), new T.MeshBasicMaterial({ color: '#d8c040' })); ey.position.set(s * .15, 1.33, 1.5); b.add(ey); const pu = new T.Mesh(new T.SphereGeometry(.025, 6, 5), k); pu.position.set(s * .15, 1.33, 1.54); b.add(pu); const ea = new T.Mesh(new T.SphereGeometry(.1, 8, 6), c); ea.scale.set(1, 1, .5); ea.position.set(s * .25, 1.55, 1.1); b.add(ea); }
+  const tl = new T.Mesh(new T.CylinderGeometry(.08, .05, 1.2, 6), c); tl.rotation.x = -.9; tl.position.set(0, 1.2, -1.3); b.add(tl);
+  const legs = []; for (const [x, z] of [[-.28, .65], [.28, .65], [-.28, -.65], [.28, -.65]]) { const lg = new T.Group(); lg.position.set(x, .95, z); const l = new T.Mesh(new T.CylinderGeometry(.13, .1, .9, 8), c); l.position.y = -.45; lg.add(l); const p = new T.Mesh(new T.SphereGeometry(.13, 8, 6), c); p.scale.set(1, .6, 1.3); p.position.set(0, -.9, .05); lg.add(p); b.add(lg); legs.push(lg); }
+  b.userData.legs = legs; r.add(b); return r; }
+function makeTatuBola() { const r = new T.Group(), b = new T.Group(), sh = new T.MeshStandardMaterial({ color: '#8a7a62', roughness: .55, metalness: .1 }), sk = new T.MeshStandardMaterial({ color: '#c8a890', roughness: .8 }), k = new T.MeshBasicMaterial({ color: '#111' });
+  for (let j = 0; j < 5; j++) { const band = new T.Mesh(new T.SphereGeometry(.5, 14, 8, 0, 6.28, 0, Math.PI / 2), sh); band.scale.set(1, .9, .32); band.position.set(0, .4, (j - 2) * .17); b.add(band); }
+  const h = new T.Mesh(new T.ConeGeometry(.17, .42, 8), sk); h.rotation.x = Math.PI / 2 + .3; h.position.set(0, .4, .55); b.add(h); const hat = new T.Mesh(new T.SphereGeometry(.14, 8, 6, 0, 6.28, 0, 1.4), sh); hat.position.set(0, .5, .48); b.add(hat);
+  for (const s of [-1, 1]) { const ey = new T.Mesh(new T.SphereGeometry(.03, 6, 5), k); ey.position.set(s * .08, .48, .62); b.add(ey); const ea = new T.Mesh(new T.ConeGeometry(.05, .13, 5), sk); ea.position.set(s * .1, .62, .45); b.add(ea); }
+  const legs = []; for (const [x, z] of [[-.25, .25], [.25, .25], [-.25, -.25], [.25, -.25]]) { const lg = new T.Group(); lg.position.set(x, .25, z); const l = new T.Mesh(new T.CylinderGeometry(.06, .05, .25, 6), sk); l.position.y = -.12; lg.add(l); b.add(lg); legs.push(lg); }
+  const tl = new T.Mesh(new T.ConeGeometry(.07, .3, 6), sh); tl.rotation.x = -2; tl.position.set(0, .3, -.5); b.add(tl); b.userData.legs = legs; r.add(b); return r; }
+// a Mula sem Cabeça: corpo de mula preta, fogo saindo do pescoço, ferraduras de prata e correntes
+function makeMula() { const g = new T.Group(), body = new T.Group(), skin = new T.MeshStandardMaterial({ color: '#1a1412', roughness: .75, emissive: '#000000' }), dk = new T.MeshStandardMaterial({ color: '#0a0808', roughness: .9 }), iron = new T.MeshStandardMaterial({ color: '#c8c8d0', metalness: .9, roughness: .25, emissive: '#ff6a20', emissiveIntensity: .25 }), lea = new T.MeshStandardMaterial({ color: '#4a2a18', roughness: .7 });
+  const tor = new T.Mesh(new T.SphereGeometry(1, 20, 14), skin); tor.scale.set(.85, .85, 1.75); tor.position.y = 2.4; body.add(tor); const ch = new T.Mesh(new T.SphereGeometry(.8, 16, 12), skin); ch.position.set(0, 2.55, 1.15); body.add(ch); const rp = new T.Mesh(new T.SphereGeometry(.82, 16, 12), skin); rp.position.set(0, 2.55, -1.2); body.add(rp);
+  const nk = new T.Mesh(new T.CylinderGeometry(.42, .62, 1.4, 14), skin); nk.position.set(0, 3.3, 1.75); nk.rotation.x = .75; body.add(nk); const stump = new T.Mesh(new T.CylinderGeometry(.44, .44, .12, 14), new T.MeshStandardMaterial({ color: '#ff8a30', emissive: '#ff5010', emissiveIntensity: 1.6 })); stump.position.set(0, 3.82, 2.2); stump.rotation.x = .75; body.add(stump);
+  // sela e correntes
+  const sela = new T.Mesh(new T.SphereGeometry(.7, 14, 8, 0, 6.28, 0, 1.1), lea); sela.scale.set(1.25, .5, 1.1); sela.position.set(0, 3.05, -.1); body.add(sela);
+  for (const s of [-1, 1]) { for (let k = 0; k < 7; k++) { const lk = new T.Mesh(new T.TorusGeometry(.07, .022, 5, 10), iron); lk.position.set(s * .88, 2.7 - k * .14, .2 + Math.sin(k) * .05); lk.rotation.set(0, k % 2 ? Math.PI / 2 : 0, 0); body.add(lk); } }
+  // fogo do pescoço e crina de fogo
+  const fire = [], fm = (c) => new T.SpriteMaterial({ map: glowTex(c), color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  for (let k = 0; k < 9; k++) { const s = new T.Sprite(fm(k % 3 ? '255,140,40' : '255,220,120')); s.position.set((Math.random() - .5) * .3, 4.1 + k * .22, 2.35 + k * .08); s.scale.setScalar(1.3 - k * .08); body.add(s); fire.push({ s, k, y0: s.position.y }); }
+  for (let k = 0; k < 7; k++) { const s = new T.Sprite(fm('255,110,30')); s.position.set(0, 3.55 - k * .12, 1.5 - k * .28); s.scale.setScalar(.55); body.add(s); fire.push({ s, k: k + 3, y0: s.position.y, crina: 1 }); }
+  const tail = []; for (let k = 0; k < 6; k++) { const s = new T.Sprite(fm('255,120,30')); s.position.set(0, 2.6 - k * .22, -2 - k * .12); s.scale.setScalar(.6 - k * .05); body.add(s); tail.push(s); }
+  const L = new T.PointLight('#ff7a20', 2.2, 14, 1.6); L.position.set(0, 4.4, 2.3); body.add(L);
+  const legs = []; for (const [x, z, f] of [[-.45, 1.1, 1], [.45, 1.1, 1], [-.45, -1.15, 0], [.45, -1.15, 0]]) { const lg = new T.Group(); lg.position.set(x, 2, z); const up = new T.Mesh(new T.CylinderGeometry(.24, .15, 1, 9), skin); up.position.y = -.4; lg.add(up); const lo = new T.Group(); lo.position.y = -.9; lg.add(lo); const l2 = new T.Mesh(new T.CylinderGeometry(.13, .11, .9, 8), skin); l2.position.y = -.45; lo.add(l2);
+    const hoof = new T.Mesh(new T.CylinderGeometry(.15, .18, .2, 10), dk); hoof.position.y = -.98; lo.add(hoof); const shoe = new T.Mesh(new T.TorusGeometry(.15, .035, 5, 14, 4.4), iron); shoe.rotation.x = Math.PI / 2; shoe.rotation.z = 2.2; shoe.position.y = -1.08; lo.add(shoe); lg.userData.lo = lo; body.add(lg); legs.push(lg); }
+  g.add(body); return { g, body, skin, fire, tail, legs, L, stump }; }
+function setupCerrado(G) { const { C, scene, D } = G;
+  [.02, .33, .68].forEach((u, k) => { const p = place(C, u, k ? (k % 2 ? 4 : -4) : 3.5), g = new T.Group(); for (let j = 0; j < 5; j++) { const lg = new T.Mesh(new T.CylinderGeometry(.08, .1, 1.1, 6), new T.MeshStandardMaterial({ color: '#4a3020' })); lg.rotation.z = 1.2; lg.rotation.y = j * 1.25; lg.position.y = .2; g.add(lg); }
+    const f = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,180,90'), color: '#ffb060', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); f.scale.set(1.8, 2.4, 1); f.position.y = 1.2; g.add(f); const L = new T.PointLight('#ffa050', k === 0 ? 1.6 : .3, 12); L.position.y = 1.4; g.add(L);
+    g.position.copy(p); scene.add(g); G.cps.push({ p, g, f, L, on: k === 0, u }); });
+  // cristais de âmbar: um em cima do cupinzeiro gigante, um preso atrás de uma pedra, um na ilhota da vereda
+  const col = '#ffb030', lk = C.lakes[0];
+  [[.12, -1, 0], [.24, 1, 0, 'pedra'], ['vereda'], [.5, -1, 7], [.64, 1, 0]].forEach((it, k) => { const g = new T.Group(); let p;
+    if (it[0] === 'vereda') { p = new V3(lk.x, lk.y + .4, lk.z); const il = new T.Mesh(new T.CylinderGeometry(1.8, 2.4, 3, 10), new T.MeshStandardMaterial({ color: '#7a6a40', roughness: .95 })); il.position.y = -1.3; g.add(il); const gr = new T.Mesh(new T.CircleGeometry(1.8, 12), new T.MeshStandardMaterial({ color: '#6a8a3a' })); gr.rotation.x = -Math.PI / 2; gr.position.y = .21; g.add(gr); G.cols.push({ x: p.x, z: p.z, r: 2, top: p.y + .2 }); }
+    else { const [u, sd, up] = it, i = Math.round(u * (C.N - 1)), s = C.S[i], d = sd * s.w * .55; p = place(C, u, d, up);
+      if (up) { const cp = new T.Mesh(cupinzeiroGeo(9), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); cp.scale.set(2.2, (up + .6) / 3, 2.2); cp.position.y = -up - .3; g.add(cp); G.cols.push({ x: p.x, z: p.z, r: 1.6, top: p.y + .2 }); } }
+    const Z = questCrystal(G, g, col, -.15, 2.4, k + 91, '#7a6a5a'); const L = new T.PointLight(col, 0, 16); L.position.y = 2; g.add(L); g.position.copy(p); scene.add(g);
+    const c = { p: p.clone().setY(p.y + 1.2), g, c: Z.grp, m: Z.m, L, qz: Z, on: false }; if (it[3] === 'pedra') c.lock = boulder(G, p, 2); G.qc.push(c); });
+  // porteira de aroeira com espinhos
+  { const u = .745, i = Math.round(u * (C.N - 1)), s = C.S[i], g = new T.Group(), w = s.w * 2.2, h = 7, wood = new T.MeshStandardMaterial({ color: '#5a3a22', roughness: .9 }), thorn = new T.MeshStandardMaterial({ color: '#2a1a10', roughness: .8 });
+    for (let k = 0; k < 16; k++) { const m = new T.Mesh(new T.CylinderGeometry(.28, .34, h * (.85 + hsh(k) * .3), 7), wood); m.position.set((k / 15 - .5) * w, h / 2 - 1, (hsh(k + 2) - .5) * .5); m.rotation.z = (hsh(k + 4) - .5) * .12; g.add(m); for (let j = 0; j < 4; j++) { const t = new T.Mesh(new T.ConeGeometry(.06, .45, 4), thorn); t.position.set(m.position.x + (hsh(k * 4 + j) - .5) * .5, 1 + j * 1.3, .3); t.rotation.x = Math.PI / 2; g.add(t); } }
+    for (const y of [1.2, 3.6]) { const bar = new T.Mesh(new T.BoxGeometry(w, .25, .2), wood); bar.position.set(0, y, .35); g.add(bar); }
+    const runes = []; for (let k = 0; k < 5; k++) { const r = new T.Mesh(new T.RingGeometry(.35, .55, 6), new T.MeshBasicMaterial({ color: '#3a2a18', side: T.DoubleSide })); r.position.set((k - 2) * 1.5, 5, .6); g.add(r); runes.push(r); }
+    g.position.copy(place(C, u, 0)); g.lookAt(g.position.clone().add(new V3(s.t.x, 0, s.t.z))); scene.add(g); G.gate = { g, i, runes, open: 0, y0: g.position.y, h: h + 4 }; }
+  { const v = makeTamandua(), p = place(C, .045, -4.5); v.position.copy(p); v.lookAt(place(C, .03, 0).setY(p.y)); scene.add(v); G.npcs.push({ id: 'tamandua', n: 'Seu Tamanduá', g: v, p, r: 3.8 }); }
+  { const t = makeSeriema(), p = place(C, .715, 4.2); t.position.copy(p); t.lookAt(place(C, .7, 0).setY(p.y)); scene.add(t); G.npcs.push({ id: 'seriema', n: 'Dona Seriema', g: t, p, r: 3.6 }); }
+  loadKit(G, ['boi', 'porco', 'passarinho', 'aguia', 'lua', 'cachorro'], K => { kitForest(G, K, true); cerradoBichos(G); });
+  if (!T.GLTFLoader) cerradoBichos(G);
+  [.07, .15, .2, .29, .4, .44, .52, .57, .61, .67, .7, .73].forEach((u, k) => spawnShadow(u, (k % 3 - 1) * 3));
+  { const mb = makeMula(), ctr = place(C, .87, 0); mb.g.position.copy(ctr); mb.g.visible = false; scene.add(mb.g); G.boss = { ...mb, hp: 54 * D.ehp, max: 54 * D.ehp, st: 'trot', t: 0, chT: 3, kickT: 0, half: false, li: Math.round(.87 * (C.N - 1)), ang: 0, ctr }; }
+  G.fogos = []; loadModels(G, true); }
+function cerradoBichos(G) { if (G.bichosC) return; G.bichosC = 1; const C = G.C; G.animals = G.animals || [];
+  [['onca', 2, makeOnca, { sp: 2.6, shy: 4 }], ['tatu', 3, makeTatuBola, { sp: 1.4, shy: 3 }]].forEach(([n, cnt, mk, o]) => { for (let k = 0; k < cnt; k++) { const g = mk(), u = .08 + (k + .5) / cnt * .6 + Math.random() * .05, i = Math.round(u * (C.N - 1)), d = (Math.random() - .5) * C.S[i].w, p = place(C, u, d); g.position.copy(p); g.rotation.y = Math.random() * 6.28; G.scene.add(g);
+    G.animals.push(Object.assign({ n, g, li: i, home: u, tgt: null, wait: Math.random() * 3, sp: 1, ph: Math.random() * 6, snd: 6 + Math.random() * 12, shy: 0, fly: 0 }, o)); } }); }
+function mulaTick(dt) { const B = G.boss, P = G.pl, C = G.C, D = G.D, g = B.g, t = G.t, body = B.body, sp = D.spd * (B.half ? 1.2 : 1); B.t += dt; B.hurt = (B.hurt || 0) - dt; B.chT -= dt;
+  const lo = confine(C, g.position, 2.5, B.li); B.li = lo.i; const gy = C.groundY(lo.i, lo.d), toP = P.p.clone().sub(g.position).setY(0), dist = toP.length(), yawTo = Math.atan2(toP.x, toP.z), turn = (y, k) => { g.rotation.y += Math.atan2(Math.sin(y - g.rotation.y), Math.cos(y - g.rotation.y)) * Math.min(1, dt * k); };
+  const gait = (f, a) => B.legs.forEach((lg, k) => { const ph = t * f + [0, Math.PI, Math.PI * .5, Math.PI * 1.5][k]; lg.rotation.x = Math.sin(ph) * a; lg.userData.lo.rotation.x = Math.max(0, -Math.sin(ph + .6)) * a * 1.4; });
+  const fogo = (k) => B.fire.forEach(f => { f.s.position.y = f.y0 + (f.crina ? 0 : Math.sin(t * 9 + f.k) * .1); const s = (f.crina ? .55 : 1.3 - f.k * .08) * k * (1 + .2 * Math.sin(t * 17 + f.k * 2)); f.s.scale.set(s, s * (f.crina ? 1.2 : 1.5), 1); });
+  B.tail.forEach((s, k) => { s.position.x = Math.sin(t * 5 - k * .6) * .25 * k / 3; s.material.opacity = .7 + .3 * Math.sin(t * 11 + k); }); B.L.intensity = (B.st === 'tired' ? .8 : 2.2) + Math.sin(t * 19) * .4;
+  if (B.st === 'trot') { B.inv = false; B.ang += dt * .7 * sp; const tg = P.p.clone().add(new V3(Math.cos(B.ang) * 11, 0, Math.sin(B.ang) * 11)), dir = tg.sub(g.position).setY(0), l = dir.length(); if (l > .2) { dir.normalize(); g.position.addScaledVector(dir, Math.min(l, 9 * sp * dt)); turn(Math.atan2(dir.x, dir.z), 6); }
+    g.position.y = lerp(g.position.y, gy, Math.min(1, dt * 8)); gait(10, .55); body.rotation.x = 0; body.position.y = Math.abs(Math.sin(t * 10)) * .12; fogo(1);
+    const behind = Math.cos(yawTo - g.rotation.y) < -.5; if (dist < 4 && behind && (B.kickT -= dt) <= 0) { B.st = 'kick'; B.t = 0; } else if (B.chT <= 0) { B.st = 'rear'; B.t = 0; } else if (B.half && (B.brT = (B.brT || 4) - dt) <= 0) { B.st = 'breath'; B.t = 0; } }
+  else if (B.st === 'rear') { turn(yawTo, 8); gait(0, 0); const k = Math.min(1, B.t / .5); body.rotation.x = -.7 * k; body.position.y = .9 * k; B.legs[0].rotation.x = -1.2 * k * (1 + .3 * Math.sin(t * 14)); B.legs[1].rotation.x = -1 * k * (1 + .3 * Math.cos(t * 14)); fogo(1.6);
+    if (!B.neigh && B.t > .2) { B.neigh = 1; relincho(); G.shake = .3; msg('A Mula vai disparar!', 'Saia da frente ou voe!', 1100); }
+    if (B.t > .85 / D.spd) { B.st = 'charge'; B.t = 0; B.neigh = 0; B.dir = toP.clone().normalize(); B.inv = true; body.rotation.x = 0; body.position.y = 0; } }
+  else if (B.st === 'charge') { g.position.addScaledVector(B.dir, 24 * sp * dt); const lo2 = confine(C, g.position, 2.5, B.li); B.li = lo2.i; g.position.y = C.groundY(lo2.i, lo2.d); turn(Math.atan2(B.dir.x, B.dir.z), 12); gait(18, .8); body.rotation.x = .12; fogo(1.3);
+    if ((B.ftT = (B.ftT || 0) - dt) <= 0) { B.ftT = .12; mulaFogo(g.position.clone().setY(g.position.y + .1), 5); } if ((B.stepT = (B.stepT || 0) - dt) <= 0) { B.stepT = .14; noiseHit(.08, 300, .25); G.shake = Math.max(G.shake || 0, .12); }
+    if (dist < 2.6 && P.p.y - g.position.y < 4 && !B.hitP) { B.hitP = 1; hurt(18, g.position); }
+    if (B.t > 1.3 || Math.abs(lo2.d) > C.S[lo2.i].w * 1.1) { B.st = 'tired'; B.t = 0; B.inv = false; B.hitP = 0; sBoom(); burst(g.position.clone().setY(g.position.y + 1), '#e8c090', 30); msg('A Mula cansou!', 'Agora: acerte a sua luz nela!', 1400); } }
+  else if (B.st === 'tired') { gait(0, 0); body.rotation.x = .18; body.position.y = -.25 + Math.sin(t * 6) * .05; fogo(.45); if (B.t > 2.1) { B.st = 'trot'; B.t = 0; body.position.y = 0; B.chT = (5 + Math.random() * 2) / D.spd; } }
+  else if (B.st === 'kick') { gait(0, 0); const k = B.t / .5; body.rotation.x = k < 1 ? .5 * k : .5 - (k - 1) * 1.2; B.legs[2].rotation.x = B.legs[3].rotation.x = k < 1 ? 1.2 * k : 1.2 - (k - 1) * 2;
+    if (B.t > .5 && !B.kicked) { B.kicked = 1; noiseHit(.2, 1200, .4); burst(g.position.clone().addScaledVector(new V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), -2.4).setY(gy + 1), '#c8a080', 18); if (dist < 4.5 && Math.cos(yawTo - g.rotation.y) < -.3 && P.p.y - gy < 3.5) hurt(16, g.position); }
+    if (B.t > 1.1) { B.st = 'trot'; B.t = 0; B.kicked = 0; B.kickT = 2.2; body.rotation.x = 0; } }
+  else if (B.st === 'breath') { turn(yawTo, 6); gait(0, 0); body.rotation.x = -.25; fogo(2); if ((B.shT = (B.shT || 0) - dt) <= 0 && B.t > .4) { B.shT = .35; const o = g.position.clone().add(new V3(Math.sin(g.rotation.y) * 2.3, 4.2, Math.cos(g.rotation.y) * 2.3)), v = P.p.clone().sub(o).normalize().multiplyScalar(13 * D.spd);
+      const m = new T.Sprite(new T.SpriteMaterial({ map: glowTex('255,150,40'), color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.scale.setScalar(1.4); m.position.copy(o); G.scene.add(m); G.shots.push({ m, v, t: 0 }); tone(300, 120, .3, .12, 'sawtooth'); }
+    if (B.t > 1.6) { B.st = 'trot'; B.t = 0; B.brT = 6 + Math.random() * 2; body.rotation.x = 0; } }
+  if (B.st !== 'charge' && dist < 2 && (B.cd = (B.cd || 0) - dt) <= 0) { B.cd = 1; hurt(12, g.position); }
+  mulaFogosTick(dt); bossFx(dt); const fk = B.hurt > 0 ? .9 : 0; B.skin.emissive.setRGB(fk, fk * .6, fk * .3); G.ui.querySelector('.boss .bar i').style.width = Math.max(0, B.hp / B.max * 100) + '%'; }
+function relincho() { const c = SFX.c; if (!c) return; const o = c.createOscillator(), gg = c.createGain(), l = c.createOscillator(), lg = c.createGain(), t0 = c.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t0); o.frequency.linearRampToValueAtTime(1100, t0 + .25); o.frequency.linearRampToValueAtTime(380, t0 + 1); l.frequency.value = 22; lg.gain.value = 60; l.connect(lg); lg.connect(o.frequency);
+  gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(.07, t0 + .05); gg.gain.exponentialRampToValueAtTime(.001, t0 + 1.1); o.connect(gg); gg.connect(SFX.m); o.start(t0); l.start(t0); o.stop(t0 + 1.2); l.stop(t0 + 1.2); }
+// capim pegando fogo atrás da Mula: queima quem está no chão
+let FOGOM = null; function mulaFogo(p, life) { if (!FOGOM) FOGOM = new T.SpriteMaterial({ map: glowTex('255,120,30'), color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+  if (G.fogos.length > 40) { const o = G.fogos.shift(); G.scene.remove(o.s); } const s = new T.Sprite(FOGOM); s.position.copy(p).setY(p.y + .6); s.scale.set(1.4, 1.8, 1); G.scene.add(s); G.fogos.push({ s, p: p.clone(), t: 0, life }); }
+function mulaFogosTick(dt) { const P = G.pl; if (!G.fogos) return; G.fogos = G.fogos.filter(f => { f.t += dt; const k = f.t / f.life, sc = (k < .1 ? k * 10 : k > .8 ? (1 - k) * 5 : 1) * (1 + .15 * Math.sin(G.t * 20 + f.p.x)); f.s.scale.set(1.4 * sc, 1.9 * sc, 1);
+    if (!G.dead && Math.hypot(P.p.x - f.p.x, P.p.z - f.p.z) < 1.3 && P.p.y - f.p.y < 2.2 && (G.fogoCd = (G.fogoCd || 0) - dt) <= 0) { G.fogoCd = .7; hurt(8, f.p); }
+    if (Math.random() < dt * 3) burst(f.p.clone().setY(f.p.y + 1), '#ffa040', 2); if (k >= 1) { G.scene.remove(f.s); return false; } return true; }); }
+function mulaReset(dead) { (G.fogos || []).forEach(f => G.scene.remove(f.s)); G.fogos = []; const B = G.boss; if (!B) return; if (!dead) { B.st = 'trot'; B.t = 0; B.inv = false; B.body.position.y = 0; B.body.rotation.x = 0; B.g.position.copy(B.ctr); B.chT = 3; } }
+function cerradoTick(dt) { const P = G.pl, t = G.t; if (G.dust) { const a = G.dust.geometry.attributes.position; for (let k = 0; k < a.count; k++) { let x = a.getX(k) + Math.sin(t * .3 + k) * dt * .4 + dt * .3, y = a.getY(k) + Math.sin(t * .7 + k * 1.3) * dt * .2; if (x > 25) x -= 50; a.setX(k, x); a.setY(k, y); } a.needsUpdate = true; G.dust.position.set(P.p.x, P.p.y - 3, P.p.z); }
+  if (!G.bossOn && G.fogos && G.fogos.length) mulaFogosTick(dt); }
+
+Object.assign(FORMAS, { onca: { n: 'Onça-pintada', i: '🐆', d: 'A rainha do cerrado: rápida, pula alto e a luz bate bem mais forte.', spd: 1.6, jump: 12, drain: 2.4, def: .85, atk: 1.7 },
+  tatu: { n: 'Tatu-bola', i: '🛡️', d: 'Correndo, vira uma bola: rola, derruba sombras e quebra pedras. E leva pouco dano.', spd: 1.75, jump: 7, drain: 2.2, def: .4, atk: 1, charge: 1 } });
+Object.assign(FSC, { tatu: 1.5, onca: 1 });
+function tatuTick(dt) { const L = G.pl.lume; if (G.forma !== 'tatu' || !L.form) return; const b = L.form.userData.body.children[0], mv = Math.hypot(G.pl.v.x, G.pl.v.z), bola = mv > 5 && G.pl.gnd;
+  b.userData.legs.forEach(l => l.visible = !bola); if (bola) { b.rotation.x += dt * mv * 1.6; b.position.y = .1; b.scale.set(1, 1.08, .9); } else { b.rotation.x = 0; b.position.y = 0; b.scale.set(1, 1, 1); } }
+SIDE.cerrado = { npc: 'tamandua', n: 4, it: 'pequi', its: 'pequis', ace: 'couro', col: '#e8d040', mk: () => { const g = new T.Group(), m = new T.Mesh(new T.SphereGeometry(.2, 12, 10), SM('#7a9a30', { roughness: .6 })); g.add(m); const st = new T.Mesh(new T.CylinderGeometry(.02, .02, .12, 5), SM('#5a3a1a')); st.position.y = .22; g.add(st); return g; },
+  offer: ['Ah, e tem mais uma coisa, pequena chama...', 'A Dona Seriema queria fazer arroz com pequi para a festa, mas a Mula assustou todo mundo e os pequis rolaram pelo cerrado.', 'Ache quatro pequis e eu te dou um chapéu de couro de vaqueiro igualzinho ao meu!'], thanks: ['Quatro pequis! Cuidado com o espinho de dentro, viu? Tome o seu chapéu de couro, vaqueiro!'] };
+ACES.couro = ['Chapéu de couro', '🤠', 'Missão do Seu Tamanduá (cerrado)'];
+SIDE_REG.push('cerrado');
+Object.assign(TALK, {
+  tamandua0: ['Hum? Uma luzinha azul... Boa tarde! Eu sou o Seu Tamanduá-bandeira.', 'Aqui é o Cerrado. De dia faz um calor danado, de noite o céu fica cheio de estrelas.', 'Mas agora toda noite passa galopando a Mula sem Cabeça, soltando fogo pelo pescoço e queimando o capim!', 'Os cristais de âmbar que iluminavam as veredas se apagaram. Um ficou em cima do cupinzeiro gigante, outro na ilhota da vereda e outro atrás de uma pedra.', 'Dizem que a onça-pintada e o tatu-bola andam por aí. Encoste neles e use a LUZ para aprender a forma deles!'],
+  tamandua1: ['Ainda tem cristal de âmbar apagado. Olhe em cima do cupinzeiro grandão e lá no meio da vereda, perto dos buritis.', 'Se a pedra estiver no caminho, vire tatu-bola e role com tudo!'],
+  tamandua2: ['O cerrado está brilhando de novo! Até os buritis parecem mais felizes.'],
+  seriema0: ['Ká-ká-ká! Que susto! Sou a Dona Seriema.', 'A Mula sem Cabeça mora depois da porteira de aroeira. Ela corre como um raio!', 'Quando ela empinar e relinchar, saia da frente: ela dispara em linha reta e deixa o capim pegando fogo.', 'Depois da corrida ela fica cansada. É a hora de acertar! E nunca fique atrás dela: ela dá coice!'],
+  seriema1: ['A porteira abriu! Vá lá e quebre a maldição da Mula. Ká-ká!'],
+  seriema2: ['A maldição acabou! A Mula voltou a ser a Dona Rosa, que mora na fazenda lá embaixo. Ká-ká-ká!'] });
+MUS.cerrado = { root: 294, sc: [0, 2, 4, 5, 7, 9, 10], bpm: 84, w: 'triangle' };
+DIARIO.push(['tamandua', 'Seu Tamanduá', 'Tamanduá-bandeira de chapéu de couro. Come cupim e conhece cada vereda do cerrado.'], ['seriema', 'Dona Seriema', 'Corre muito e canta alto: ká-ká-ká! Avisa todo mundo quando vem perigo.'],
+  ['mula', 'Mula sem Cabeça', 'Na verdade é a Dona Rosa, presa por uma maldição da escuridão. Corre com ferraduras de prata e fogo no lugar da cabeça.'],
+  ['onca', 'Onça-pintada', 'O maior gato das Américas. Cada onça tem pintas diferentes, como uma impressão digital.'], ['tatu', 'Tatu-bola', 'Quando sente perigo, se fecha numa bola perfeita. Só existe no Brasil!'],
+  ['sombraviva', 'Sombra viva', 'Quando a escuridão toca alguém, a pele fica preta e brilha por dentro. Nos amigos a luz é dourada: é a luz boa que ainda resiste.']);
+CONQ.push(['🔥', 'Maldição quebrada', 'Termine o Cerrado da Mula sem Cabeça', s => !!s.cerrado], ['🐆', 'Pintada', 'Aprenda a forma de onça-pintada', s => (s.formas || []).includes('onca')], ['🛡️', 'Bola de tatu', 'Aprenda a forma de tatu-bola', s => (s.formas || []).includes('tatu')]);
+CREDITOS.splice(CREDITOS.length - 1, 0, ['Cerrado', 'Ipês, buritis, cupinzeiros e o capim dourado: tudo feito no próprio jogo']);
+ORDEM.push('cerrado'); MSKIN.cerrado = ['#1a0e06', '#ff8a2a', '#ffd23a'];
+
 /* ================= regiões ================= */
 function envCave(G) { const { scene, q } = G; scene.background = new T.Color('#05040f'); scene.fog = new T.FogExp2('#0a0820', q === 'low' ? .03 : .022); scene.add(new T.HemisphereLight('#5a66d8', '#2a1838', .4)); }
 const REG = {
@@ -2042,10 +2294,19 @@ REG.neve = { name: 'Serra Gelada do Lobisomem', build: buildNeve, env: envForest
   light: c => { qzLight(c); c.L.intensity = 2.4; burst(c.p, '#dff4ff', 40); }, itemMsg: n => 'Cristal de gelo aceso! ' + n + '/5', allMsg: ['O portão de gelo se abriu!', 'Suba até o topo da serra'],
   quest: () => G.lit >= 5 ? 'Passe o portão e liberte o Lobisomem' : G.quest === 0 ? 'Fale com a Dona Guará' : 'Acenda os cristais de gelo: ' + G.lit + '/5',
   talkKey: id => { if (id === 'guara') { const k = G.quest === 0 ? 'guara0' : G.lit >= 5 ? 'guara2' : 'guara1'; if (G.quest === 0) G.quest = 1; return k; } return G.bossDead ? 'quati2' : G.lit >= 5 ? 'quati1' : 'quati0'; },
-  bossName: 'LOBISOMEM', bossIntro: ['LOBISOMEM', 'Voe do uivo, saia de baixo do pulo e acerte quando ele cansar!'], bossDown: ['O Lobisomem voltou a ser o Seu Lobato!', 'Ele deixou o último fragmento de luz'],
+  bossName: 'LOBISOMEM', bossIntro: ['LOBISOMEM', 'Voe do uivo, saia de baixo do pulo e acerte quando ele cansar!'], bossDown: ['O Lobisomem voltou a ser o Seu Lobato!', 'Ele deixou um fragmento de luz'],
   onHalf: B => { msg('O Lobisomem está furioso!', 'Agora o uivo chama lobos de sombra e nevasca', 2400); }, hitY: 2.2,
-  done: ['Serra Gelada concluída!', 'Você libertou o Seu Lobato e juntou todos os fragmentos de luz. O mundo inteiro brilha de novo!'], bossId: 'lobisomem', fim: true,
+  done: ['Serra Gelada concluída!', 'Você libertou o Seu Lobato. Lá longe, no Cerrado, um relincho de fogo corta a noite...'], bossId: 'lobisomem', next: 'cerrado',
   tempoF: () => Math.random() < .75 ? 'neve' : 'nublado',
   grade: { fog: '#d4deea', k: .45, dens: .001, sky: ['#5a78a8', '#c8d8ee', '#e8eef4'], sk: .5, hemi: 1.1, sun: 1 }, crysEnv: ['#c8d8ee', '#8a98b0', [['#ffffff', 4, 6, 2], ['#9fdcff', -4, 2, -3]]], water: ['#8ab8d8', '#1a3a50', .7], uw: '#2a4a60' };
-window.LUME = { dbg: { talk, nextLine, SIDE, locate, aceApply, setForma, spawnShadow, place }, start: (d, reg) => { G0dif = d; if (!reg) { let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } reg = s.vulcao ? 'neve' : s.pantano ? 'vulcao' : s.vila ? 'pantano' : s.forest ? 'vila' : s.cave ? 'forest' : 'cave'; } start(d, reg); }, get G() { return G; } };
+REG.cerrado = { name: 'Cerrado da Mula sem Cabeça', build: buildCerrado, env: envForest, decorate: decorateCerrado, setup: setupCerrado, first: 'tamandua', tick: mulaTick, rockTint: '#a06a48', runeOn: '#ffb030', amb: cerradoTick, reset: mulaReset,
+  light: c => { qzLight(c); c.L.intensity = 2.5; burst(c.p, '#ffd080', 40); }, itemMsg: n => 'Cristal de âmbar aceso! ' + n + '/5', allMsg: ['A porteira de aroeira se abriu!', 'Siga até o campo da Mula'],
+  quest: () => G.lit >= 5 ? 'Passe a porteira e quebre a maldição da Mula' : G.quest === 0 ? 'Fale com o Seu Tamanduá' : 'Acenda os cristais de âmbar: ' + G.lit + '/5',
+  talkKey: id => { if (id === 'tamandua') { const k = G.quest === 0 ? 'tamandua0' : G.lit >= 5 ? 'tamandua2' : 'tamandua1'; if (G.quest === 0) G.quest = 1; return k; } return G.bossDead ? 'seriema2' : G.lit >= 5 ? 'seriema1' : 'seriema0'; },
+  bossName: 'MULA SEM CABEÇA', bossIntro: ['MULA SEM CABEÇA', 'Saia da frente quando ela disparar e acerte quando ela cansar!'], bossDown: ['A maldição se quebrou! A Mula voltou a ser a Dona Rosa!', 'Ela deixou o último fragmento de luz'],
+  onHalf: B => { msg('A Mula está furiosa!', 'Agora ela cospe bolas de fogo pelo pescoço', 2400); B.brT = 1; }, hitY: 2.4,
+  done: ['Cerrado concluído!', 'Você quebrou a maldição da Mula sem Cabeça e juntou todos os fragmentos de luz. O mundo inteiro brilha de novo!'], bossId: 'mula', fim: true,
+  tempoF: () => ['sol', 'sol', 'nublado', 'chuva'][Math.floor(Math.random() * 4)],
+  grade: { fog: '#e0c8a0', k: .5, dens: .004, sky: ['#4a7ac8', '#f0c890', '#e8a060'], sk: .55, hemi: 1.05, sun: 1.15 }, crysEnv: ['#f0d0a0', '#6a5030', [['#fff0c0', 5, 6, 2], ['#ffb060', -4, 2, -3]]], water: ['#4a7a5a', '#10281a', .75], uw: '#18382a' };
+window.LUME = { dbg: { talk, nextLine, SIDE, locate, aceApply, setForma, spawnShadow, place }, start: (d, reg) => { G0dif = d; if (!reg) { let s = {}; try { s = JSON.parse(localStorage.getItem('lume') || '{}'); } catch (e) { } reg = s.neve ? 'cerrado' : s.vulcao ? 'neve' : s.pantano ? 'vulcao' : s.vila ? 'pantano' : s.forest ? 'vila' : s.cave ? 'forest' : 'cave'; } start(d, reg); }, get G() { return G; } };
 })();
