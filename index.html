@@ -161,6 +161,7 @@ h1,.cz{font-family:Cinzel,Georgia,serif;font-weight:400}
   <div class="opt"><label for="oQ">Gráficos</label><select id="oQ"><option value="low">Celular (leve)</option><option value="mid" selected>Normal</option><option value="high">Alta</option><option value="4k">4K</option></select></div>
   <div class="opt"><label for="oSom">Volume</label><input id="oSom" type="range" min="0" max="100" value="80"></div>
   <div class="opt"><label for="oNar">Voz do narrador</label><select id="oNar"><option value="1">Ligada</option><option value="0">Desligada</option></select></div>
+  <div class="opt"><label for="oVis">Chefões e amigos</label><select id="oVis"><option value="sombra">Sombra viva (pretos com luz)</option><option value="cor">Coloridos</option></select></div>
   <div class="opt"><label for="oVib">Vibração</label><select id="oVib"><option value="1">Ligada</option><option value="0">Desligada</option></select></div>
   <div class="row"><button class="b main" data-close>Pronto</button></div>
 </div></div>
@@ -194,7 +195,7 @@ const FEATS = [
 const STORY = [
   ['Um mundo apagado', 'Há muito tempo, todas as luzes do mundo se apagaram. E a escuridão tomou conta de tudo.', 'dark'],
   ['A última luz', 'Mas no fundo de uma caverna esquecida, dentro de uma velha lanterna, uma pequena chama acordou. O nome dela é Lume.', 'lan'],
-  ['Voe e descubra', 'Voe por cavernas de cristal, florestas encantadas, vilas, pântanos, montanhas de neve e vulcões. Ajude quem encontrar pelo caminho.', 'fly'],
+  ['Voe e descubra', 'Voe por cavernas de cristal, florestas encantadas, vilas, pântanos, montanhas de neve, vulcões e o cerrado. Ajude quem encontrar pelo caminho.', 'fly'],
   ['Enfrente a escuridão', 'Criaturas das sombras e chefões gigantes guardam os fragmentos de luz. Só você pode derrotá-los.', 'boss'],
   ['Acenda o mundo', 'A cada região acesa, voltam o sol, as estações e as estrelas. O mundo espera por você, Lume.', 'sun']];
 
@@ -280,6 +281,7 @@ $('#gate').onclick = () => { audioOn(); try { speechSynthesis.speak(new SpeechSy
 let pick = save.dif || 'normal';
 function renderDif() { $('#difs').innerHTML = DIF.map(d => '<button style="--c:' + d.c + '" data-d="' + d.id + '" class="' + (d.id === pick ? 'on' : '') + '"><b>' + d.n + '</b><span class="pips">' + [1, 2, 3, 4].map(i => '<i class="' + (i <= d.p ? 'on' : '') + '"></i>').join('') + '</span><small>' + d.d + '</small></button>').join(''); $$('#difs button').forEach(b => b.onclick = () => { pick = b.dataset.d; renderDif(); }); }
 $('#oDif').innerHTML = DIF.map(d => '<option value="' + d.id + '">' + d.n + '</option>').join('');
+$('#oVis').value = save.visual || 'sombra'; $('#oVis').onchange = e => { save.visual = e.target.value; try { const s2 = JSON.parse(localStorage.getItem('lume') || '{}'); s2.visual = save.visual; localStorage.setItem('lume', JSON.stringify(s2)); } catch (er) { } };
 $('#oNar').value = save.nar || '1'; $('#oNar').onchange = e => { save.nar = e.target.value; store(); if (e.target.value === '0') hush(); };
 $('#oSom').value = save.vol ?? 80; $('#oSom').oninput = e => { save.vol = +e.target.value; store(); if (SND.master) SND.master.gain.value = save.vol / 100 * .5; };
 $('#oDif').value = pick; $('#oDif').onchange = e => { pick = save.dif = e.target.value; store(); };

@@ -5,8 +5,8 @@ pedras.glb  - "70 Stylized Rocks" por OndyRen (https://sketchfab.com/saurondra)
 
 cristal.glb - "Crystal stone rock" por GenEugene (https://sketchfab.com/)
               Licença CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)
-              ATENÇÃO: NC = não comercial. Antes de vender o jogo ou colocar anúncios
-              na Play Store, troque este modelo por um com licença comercial.
+              NÃO É MAIS USADO: os cristais agora são feitos pelo próprio código do jogo.
+              O arquivo pode ser apagado antes de vender o jogo ou colocar anúncios.
 
 Texturas do chão (arte/texturas/caverna/chao_pedras_*.jpg) - montadas com as pedras
 recortadas das texturas do "70 Stylized Rocks" de OndyRen (CC BY 4.0).
