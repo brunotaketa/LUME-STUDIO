@@ -140,7 +140,7 @@ function confine(C, p, rad, L) { const lo = locate(C, p, L), s = C.S[lo.i], lim 
 function decorate(G) { const { C, scene, q } = G, lite = q === 'low', rnd = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
   const crGeo = quartz(21, lite ? 3 : 5, '#ffffff').geo.clone(); crGeo.scale(1.5, 2.4, 1.5); crGeo.translate(0, -.15, 0);
   const cols = ['#5fe3ff', '#b47cff', '#ff7ad9'], m4 = new T.Matrix4(), qt = new T.Quaternion(), sc = new V3();
-  cols.forEach((c, ci) => { const n = lite ? 70 : 150, mat = crysMat(G, c, .86, .4), im = new T.InstancedMesh(crGeo, mat, n); mat.color.set(c).lerp(new T.Color('#ffffff'), .3);
+  cols.forEach((c, ci) => { const n = lite ? 70 : 150, mat = crysMat(G, c, .86, .28), im = new T.InstancedMesh(crGeo, mat, n); mat.color.set(c).lerp(new T.Color('#ffffff'), .2); mat.envMapIntensity = 1;
     for (let k = 0; k < n; k++) { const u = rnd(), i = Math.round(u * (C.N - 1)), s = C.S[i], side = rnd() < .5 ? -1 : 1, d = side * (s.w - 1.5 - rnd() * 3.5), ceil = rnd() < .22;
       const P = s.p.clone().addScaledVector(s.r, d); P.y = ceil ? C.ceilY(i, d) + 1 : C.groundY(i, d) - .2; const e = new T.Euler((rnd() - .5) * .8 + (ceil ? Math.PI : 0), rnd() * 6, (rnd() - .5) * .8 - side * .3); qt.setFromEuler(e); const z = .4 + rnd() * 1.3; sc.set(z, z * (.7 + rnd() * .8), z);
       m4.compose(P, qt, sc); im.setMatrixAt(k, m4); }
@@ -196,16 +196,16 @@ function rockPush(p, rad, footY) { if (!G.cols) return; for (const c of G.cols) 
 function crystalModel(G) { const { C, scene } = G; const g = quartz(11, G.q === 'low' ? 4 : 6, '#ffffff').geo, m0 = crysMat(G, '#000000', .86, 0);
   // cristais saindo das paredes (cachos de 2 a 3), com cores e brilho
   { const lite = G.q === 'low', cols = ['#5fe3ff', '#b47cff', '#ff7ad9', '#7fffd0'], per = lite ? 26 : 60, up = new V3(0, 1, 0), m4 = new T.Matrix4(), qt = new T.Quaternion(), q2 = new T.Quaternion(), sc = new V3();
-    cols.forEach((col, ci) => { const m = m0.clone(); m.emissive = new T.Color(col); m.emissiveIntensity = .55; m.color = new T.Color(col).lerp(new T.Color('#ffffff'), .35); const im = new T.InstancedMesh(g, m, per * 3); let n = 0;
+    cols.forEach((col, ci) => { const m = m0.clone(); m.emissive = new T.Color(col); m.emissiveIntensity = .32; m.color = new T.Color(col).lerp(new T.Color('#ffffff'), .2); m.envMapIntensity = 1; const im = new T.InstancedMesh(g, m, per * 3); let n = 0;
       for (let k = 0; k < per; k++) { const i = Math.floor(((k + ci / cols.length) / per) * (C.N - 6)) + 3 + Math.floor(Math.random() * 4), f = Math.random() < .5 ? .08 + Math.random() * .32 : .6 + Math.random() * .32, w = C.wallPt(i, f);
         const cl = 1 + Math.floor(Math.random() * 3); for (let c = 0; c < cl; c++) { const tilt = new T.Euler((Math.random() - .5) * .9, Math.random() * 6.3, (Math.random() - .5) * .9); qt.setFromUnitVectors(up, w.n); q2.setFromEuler(tilt); qt.multiply(q2);
           const z = (c ? 1.2 : 2) + Math.random() * 1.8, P = w.P.clone().addScaledVector(w.n, -.35 * z).add(new V3((Math.random() - .5) * .8, (Math.random() - .5) * .8, (Math.random() - .5) * .8)); sc.set(z * .7, z * (1.1 + Math.random() * .8), z * .7); m4.compose(P, qt, sc); im.setMatrixAt(n++, m4); } }
       im.count = n; scene.add(im); G.crys.push(m); });
     // algumas luzes coloridas perto dos cristais (só em Normal/Alta)
-    if (!lite) for (let k = 0; k < 6; k++) { const i = Math.round((k + .3) / 6 * (C.N - 1)), w = C.wallPt(i, k % 2 ? .25 : .75), L = new T.PointLight(cols[k % 4], 1.4, 14, 1.8); L.position.copy(w.P).addScaledVector(w.n, 1.5); scene.add(L); } }
+    if (!lite) for (let k = 0; k < 6; k++) { const i = Math.round((k + .3) / 6 * (C.N - 1)), w = C.wallPt(i, k % 2 ? .25 : .75), L = new T.PointLight(cols[k % 4], .8, 14, 1.8); L.position.copy(w.P).addScaledVector(w.n, 1.5); scene.add(L); } }
   // cristais gigantes em volta da arena do chefão e da entrada
   const pos = [[.8, -.8], [.83, .85], [.88, -.9], [.91, .85], [.86, .95], [.06, .8], [.42, -.8]]; pos.forEach(([u, k], j) => { const i = Math.round(u * (C.N - 1)), s = C.S[i], m = m0.clone(), col = ['#b47cff', '#5fe3ff', '#ff7ad9'][j % 3];
-    m.emissive = new T.Color(col); m.emissiveIntensity = .5; m.color = new T.Color(col).lerp(new T.Color('#ffffff'), .25); const mesh = new T.Mesh(g, m), d = k * s.w * .85; mesh.position.copy(place(C, u, d)).setY(C.groundY(i, d) - .4); mesh.scale.setScalar(5 + (j % 3) * 1.5); mesh.rotation.set((Math.random() - .5) * .4, Math.random() * 6, -Math.sign(k) * .25); scene.add(mesh); G.crys.push(m); }); }
+    m.emissive = new T.Color(col); m.emissiveIntensity = .3; m.color = new T.Color(col).lerp(new T.Color('#ffffff'), .18); m.envMapIntensity = 1; const mesh = new T.Mesh(g, m), d = k * s.w * .85; mesh.position.copy(place(C, u, d)).setY(C.groundY(i, d) - .4); mesh.scale.setScalar(5 + (j % 3) * 1.5); mesh.rotation.set((Math.random() - .5) * .4, Math.random() * 6, -Math.sign(k) * .25); scene.add(mesh); G.crys.push(m); }); }
 function lit(c) { if (c.qz) return qzLight(c); c.m.color.set('#bff8ff'); c.m.emissive.set('#5fe3ff'); c.m.emissiveIntensity = 1.6; }
 
 /* ================= o Lume ================= */
@@ -1259,13 +1259,14 @@ function questCrystal(G, g, col, y, size, seed, smoky) { const Q = quartz(seed |
   const sm = new T.SpriteMaterial({ map: glowTex(), color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), sparks = [];
   Q.paths.forEach((pth, j) => { const L = []; let tot = 0; for (let i = 1; i < pth.length; i++) { tot += pth[i].distanceTo(pth[i - 1]); L.push(tot); } for (let k = 0; k < 5; k++) { const s = new T.Sprite(sm); const z = (k ? .42 - k * .07 : .7) / size; s.scale.set(z, z, 1); grp.add(s); sparks.push({ s, pth, L, tot, k, j }); } });
   grp.scale.setScalar(size); grp.position.y = y; grp.rotation.y = (seed || 0) * 1.7; g.add(grp);
-  return { grp, body, m, coreM, rimM, edM, sparks, sm, col: new T.Color(col) }; }
-function qzLight(c) { const Z = c.qz; if (!Z) return; Z.m.color.set('#ffffff'); Z.m.emissive.copy(Z.col); Z.m.emissiveIntensity = .9; Z.coreM.opacity = .55; Z.rimM.uniforms.k.value = 1.4; Z.lit = 0; }
+  const soft = G.reg === 'cave'; if (soft) { rimM.uniforms.c.value.set('#ffffff'); edM.uniforms.c.value.lerp(new T.Color('#ffffff'), .7); sm.color.set('#ffffff'); sparks.forEach(S => S.s.scale.multiplyScalar(.55)); }
+  return { grp, body, m, coreM, rimM, edM, sparks, sm, col: new T.Color(col), soft }; }
+function qzLight(c) { const Z = c.qz; if (!Z) return; Z.m.color.set('#ffffff'); Z.m.emissive.copy(Z.col); Z.m.emissiveIntensity = Z.soft ? .5 : .9; Z.coreM.opacity = Z.soft ? .3 : .55; Z.rimM.uniforms.k.value = Z.soft ? .6 : 1.4; if (Z.soft) Z.rimM.uniforms.c.value.copy(Z.col); Z.lit = 0; }
 // anima as luzinhas do contorno (só nos apagados) e o acender
 function qzTick(dt) { const t = G.t; for (const c of G.qc) { const Z = c.qz; if (!Z) continue; Z.edM.uniforms.t.value = t;
-    if (!c.on) { const pul = .6 + .4 * Math.sin(t * 3 + c.p.x); Z.rimM.uniforms.k.value = .5 + .6 * pul; Z.coreM.opacity = .08 + .08 * pul;
+    if (!c.on) { const pul = .6 + .4 * Math.sin(t * 3 + c.p.x); Z.rimM.uniforms.k.value = Z.soft ? .2 + .2 * pul : .5 + .6 * pul; Z.coreM.opacity = Z.soft ? .04 + .04 * pul : .08 + .08 * pul; if (Z.soft) Z.edM.uniforms.on.value = .35;
       const near = c.p.distanceTo(G.pl.p) < 14 ? 1.6 : 1; Z.sparks.forEach(S => { let d = ((t * .55 * near + S.j * .5) % 1) * S.tot - S.k * .05; if (d < 0) d += S.tot; let i = 0; while (i < S.L.length - 1 && S.L[i] < d) i++; const a = i ? S.L[i - 1] : 0, f = (d - a) / ((S.L[i] - a) || 1); S.s.position.lerpVectors(S.pth[i], S.pth[i + 1], clamp(f, 0, 1)); S.s.visible = true; S.s.material.opacity = 1; }); }
-    else { if (Z.lit == null) Z.lit = 0; Z.lit += dt; const k = Math.max(0, 1 - Z.lit / 1.2); Z.sparks.forEach(S => { S.s.visible = k > 0; S.s.scale.setScalar(.6 * (1 + Z.lit * 2) / (Z.grp.scale.x)); }); Z.sm.opacity = k; Z.edM.uniforms.on.value = .25 + 2 * k; Z.coreM.opacity = .45 + .15 * Math.sin(t * 2 + c.p.z); } } }
+    else { if (Z.lit == null) Z.lit = 0; Z.lit += dt; const k = Math.max(0, 1 - Z.lit / 1.2); Z.sparks.forEach(S => { S.s.visible = k > 0; S.s.scale.setScalar(.6 * (1 + Z.lit * 2) / (Z.grp.scale.x)); }); Z.sm.opacity = k; Z.edM.uniforms.on.value = .25 + 2 * k; Z.coreM.opacity = (Z.soft ? .25 : .45) + .15 * Math.sin(t * 2 + c.p.z); } } }
 
 /* ================= ajudantes de cenário ================= */
 function mergeG(parts, colors) { let n = 0; const gs = parts.map(([g, m]) => { const x = (g.index ? g.toNonIndexed() : g.clone()); if (m) x.applyMatrix4(m); n += x.attributes.position.count; return x; });
