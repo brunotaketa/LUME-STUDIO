@@ -147,7 +147,7 @@ def mat_olho(nome, cor, forca=12.0):
     return mat_simples(nome, cor, 0.2, 0.0, cor, forca)
 
 # ================= peças =================
-def skin(nome, nos, arestas, mat, raiz=0, nivel=2, alisa=0.6):
+def skin(nome, nos, arestas, mat, raiz=0, nivel=2, alisa=0.6, passos=6, rugas=0.0):
     """Cria um corpo orgânico a partir de pontos (x, y, z, raio_x, raio_y) ligados por arestas."""
     me = bpy.data.meshes.new(nome)
     me.from_pydata([n[:3] for n in nos], arestas, [])
@@ -160,7 +160,10 @@ def skin(nome, nos, arestas, mat, raiz=0, nivel=2, alisa=0.6):
     me.skin_vertices[0].data[raiz].use_root = True
     s = o.modifiers.new('Suave', 'SUBSURF'); s.levels = nivel; s.render_levels = nivel + 1
     if alisa:
-        l = o.modifiers.new('Arredonda', 'SMOOTH'); l.factor = alisa; l.iterations = 6
+        l = o.modifiers.new('Arredonda', 'SMOOTH'); l.factor = alisa; l.iterations = passos
+    if rugas:
+        tx = bpy.data.textures.new(nome + ' rugas', 'CLOUDS'); tx.noise_scale = 0.06; tx.noise_depth = 3
+        d = o.modifiers.new('Rugas', 'DISPLACE'); d.texture = tx; d.strength = rugas; d.mid_level = 0.5
     me.materials.append(mat)
     return o
 
@@ -225,32 +228,138 @@ def olhos(x, y, z, r, mat, sep, pupila=None):
         if pupila:
             bola('Pupila', (x + s * sep, y + r * 0.85, z), r * 0.45, pupila, esc=(0.45, 0.4, 1.2), seg=12)
 
-def humano(g, alt, larg=1.0, barriga=1.0, pe_tras=False, uma_perna=False, curvado=0.0, bracos=1.0):
-    """Esqueleto de gente (de pé, olhando para +Y). Devolve pontos úteis."""
-    a = alt
-    quadril = g.p(0, -curvado * 0.3 * a, 0.52 * a, 0.12 * a * larg, 0.1 * a * barriga)
-    cint = g.p(0, curvado * 0.05 * a, 0.62 * a, 0.11 * a * larg, 0.1 * a * barriga)
-    peito = g.p(0, curvado * 0.25 * a, 0.74 * a, 0.14 * a * larg, 0.1 * a)
-    pesc = g.p(0, curvado * 0.4 * a, 0.84 * a, 0.045 * a)
-    cab = g.p(0, curvado * 0.45 * a, 0.92 * a, 0.08 * a, 0.085 * a)
-    g.liga(quadril, cint, peito, pesc, cab)
-    pts = {'quadril': quadril, 'peito': peito, 'cab': g.nos[cab][:3], 'maos': [], 'pes': []}
+def humano(g, a, larg=1.0, barriga=1.0, musc=1.0, pe_tras=False, pernas=2, curvado=0.0, cabeca=0.085, pata=False, braco=1.0):
+    """Esqueleto de gente com músculos, mãos de 5 dedos e pés com dedos (olhando para +Y)."""
+    m = musc
+    def Y(z):
+        return curvado * a * max(0.0, z / a - 0.45) * 0.9
+    def P(x, z, dy, rx, ry=None):
+        return g.p(x, Y(z) + dy * a, z, rx, ry)
+    pelve = P(0, 0.5 * a, -0.005, 0.115 * a * larg, 0.085 * a)
+    abd = P(0, 0.58 * a, 0.012, 0.112 * a * larg * barriga ** 0.5, 0.088 * a * barriga)
+    cost = P(0, 0.665 * a, 0.0, 0.135 * a * larg, 0.095 * a)
+    peito = P(0, 0.74 * a, 0.006, 0.158 * a * larg * m ** 0.5, 0.102 * a)
+    trap = P(0, 0.805 * a, -0.012, 0.17 * a * larg * m ** 0.5, 0.07 * a)
+    pesc = P(0, 0.85 * a, 0.0, 0.043 * a * m ** 0.7)
+    zc = 0.855 * a + cabeca * a * 0.9
+    base = P(0, zc - cabeca * a * 0.5, 0.0, 0.05 * a * m ** 0.7)
+    g.liga(pelve, abd, cost, peito, trap, pesc, base)
+    pts = {'pelve': pelve, 'cab': (0, Y(zc) + 0.01 * a, zc), 'r': cabeca * a, 'maos': [], 'dedos': [], 'pes': [], 'unhas_pe': []}
+    def dedo(raiz, x0, y0, z0, dx, dy, dz, n, r0, r1, lista):
+        prev = raiz; ult = None
+        for k in range(1, n + 1):
+            t = k / n
+            q = g.p(x0 + dx * t, y0 + dy * t, z0 + dz * t, r0 + (r1 - r0) * t)
+            g.liga(prev, q); ult, prev = (x0 + dx * (t - 1 / n), y0 + dy * (t - 1 / n), z0 + dz * (t - 1 / n)), q
+        lista.append(((x0 + dx, y0 + dy, z0 + dz), ult))
     for s in (-1, 1):
-        omb = g.p(s * 0.2 * a * larg, curvado * 0.3 * a, 0.8 * a, 0.055 * a)
-        cot = g.p(s * 0.27 * a * larg, curvado * 0.3 * a + 0.02 * a, 0.64 * a * bracos + (1 - bracos) * 0.8 * a, 0.04 * a)
-        pul = g.p(s * 0.3 * a * larg, curvado * 0.35 * a + 0.06 * a, (0.5 * a) * bracos + (1 - bracos) * 0.7 * a, 0.032 * a)
-        mao = g.p(s * 0.31 * a * larg, curvado * 0.37 * a + 0.08 * a, (0.44 * a) * bracos + (1 - bracos) * 0.66 * a, 0.04 * a, 0.025 * a)
-        g.liga(peito, omb, cot, pul, mao); pts['maos'].append(g.nos[mao][:3])
-        if uma_perna and s == 1:
-            continue
-        x = 0.0 if uma_perna else s * 0.085 * a * larg
-        anc = g.p(x, 0, 0.48 * a, 0.075 * a)
-        joe = g.p(x, 0.02 * a, 0.27 * a, 0.05 * a)
-        tor = g.p(x, 0, 0.05 * a, 0.035 * a)
-        dir_pe = -1 if pe_tras else 1
-        dedo = g.p(x, dir_pe * 0.1 * a, 0.02 * a, 0.035 * a, 0.02 * a)
-        g.liga(quadril, anc, joe, tor, dedo); pts['pes'].append((g.nos[dedo][:3], dir_pe))
+        X = lambda k: s * k * a * larg
+        omb = P(X(0.19), 0.79 * a, -0.005, 0.062 * a * m)
+        bic = P(X(0.225), 0.71 * a, 0.012, 0.046 * a * m, 0.052 * a * m)
+        cot = P(X(0.25), 0.635 * a, -0.012, 0.031 * a)
+        ant = P(X(0.265), 0.585 * a, 0.02, 0.04 * a * m, 0.036 * a * m)
+        zp = 0.52 * a - (braco - 1) * 0.12 * a
+        pul = P(X(0.28), zp, 0.035, 0.024 * a, 0.02 * a)
+        zm = zp - 0.04 * a
+        palma = P(X(0.287), zm, 0.045, 0.02 * a, 0.03 * a)
+        g.liga(trap, omb); g.liga(omb, bic, cot, ant, pul, palma)
+        px, py, pz = g.nos[palma][:3]
+        pts['maos'].append((px, py, pz))
+        for k in range(4):
+            comp = (0.052, 0.06, 0.057, 0.046)[k] * a
+            dedo(palma, px + s * 0.004 * a, py + (k - 1.5) * 0.013 * a + 0.004 * a, pz - 0.022 * a, s * 0.006 * a, (k - 1.5) * 0.006 * a + 0.006 * a, -comp, 3, 0.0085 * a, 0.0055 * a, pts['dedos'])
+        dedo(palma, px - s * 0.004 * a, py + 0.024 * a, pz - 0.004 * a, -s * 0.008 * a, 0.03 * a, -0.022 * a, 2, 0.009 * a, 0.006 * a, pts['dedos'])
+    if pernas:
+        for s in ((-1, 1) if pernas == 2 else (0,)):
+            x = s * 0.082 * a * larg
+            ga = g.p(x * 0.8, -0.045 * a, 0.48 * a, 0.058 * a * m ** 0.5, 0.05 * a)  # glúteo
+            g.liga(pelve, ga)
+            anca = g.p(x, 0.0, 0.46 * a, 0.08 * a * m)
+            g.liga(pelve, anca)
+            d = -1 if pe_tras else 1
+            if pata:
+                coxa = g.p(x, 0.03 * a, 0.38 * a, 0.08 * a * m, 0.09 * a * m)
+                joe = g.p(x, 0.07 * a, 0.3 * a, 0.045 * a)
+                pant = g.p(x, 0.0, 0.22 * a, 0.05 * a * m, 0.06 * a * m)
+                jar = g.p(x, -0.07 * a, 0.12 * a, 0.03 * a)
+                meta = g.p(x, -0.04 * a, 0.045 * a, 0.03 * a)
+                pe = g.p(x, 0.03 * a, 0.022 * a, 0.035 * a, 0.022 * a)
+                g.liga(anca, coxa, joe, pant, jar, meta, pe)
+                fx, fy, fz = g.nos[pe][:3]
+                for k in range(4):
+                    dedo(pe, fx + (k - 1.5) * 0.017 * a, fy + 0.01 * a, fz, (k - 1.5) * 0.006 * a, 0.045 * a, -0.01 * a, 2, 0.012 * a, 0.008 * a, pts['unhas_pe'])
+            else:
+                coxa = g.p(x, 0.012 * a, 0.37 * a, 0.066 * a * m ** 0.7, 0.072 * a * m ** 0.7)
+                joe = g.p(x, 0.018 * a, 0.27 * a, 0.044 * a)
+                pant = g.p(x, -0.016 * a, 0.19 * a, 0.048 * a * m, 0.055 * a * m)
+                tor = g.p(x, 0.0, 0.065 * a, 0.027 * a)
+                calc = g.p(x, -d * 0.022 * a, 0.026 * a, 0.03 * a)
+                pe = g.p(x, d * 0.05 * a, 0.02 * a, 0.036 * a, 0.02 * a)
+                g.liga(anca, coxa, joe, pant, tor, calc); g.liga(tor, pe)
+                fx, fy, fz = g.nos[pe][:3]
+                for k in range(5):
+                    dedo(pe, fx + (k - 2) * 0.014 * a, fy + d * 0.03 * a, fz - 0.004 * a, (k - 2) * 0.003 * a, d * (0.03 - abs(k - 2) * 0.004) * a, -0.004 * a, 2, (0.011 if k else 0.0) * a + (0.013 * a if k == 2 else 0.0) * 0 + 0.008 * a, 0.006 * a, pts['unhas_pe'])
+            pts['pes'].append(((fx, fy, fz), d))
     return pts
+
+def rosto(c, r, pele, olho, boca=None, sobr=1.0, queixo=1.0, nariz=True):
+    """Cabeça esculpida: crânio, testa, maçãs do rosto, queixo, nariz e olhos fundos."""
+    hx, hy, hz = c
+    bola('Crânio', (hx, hy - 0.08 * r, hz + 0.12 * r), r, pele, esc=(0.88, 1.0, 1.0))
+    bola('Rosto', (hx, hy + 0.32 * r, hz - 0.22 * r), 0.66 * r, pele, esc=(0.95, 0.85, 1.0))
+    bola('Queixo', (hx, hy + 0.5 * r, hz - 0.66 * r), 0.34 * r, pele, esc=(1.3 * queixo, 0.85, 0.75))
+    bola('Testa', (hx, hy + 0.64 * r, hz + 0.27 * r), 0.2 * r, pele, esc=(3.2, 0.95, 0.7 * sobr))
+    for s in (-1, 1):
+        bola('Maçã do rosto', (hx + s * 0.42 * r, hy + 0.56 * r, hz - 0.1 * r), 0.2 * r, pele, esc=(1.2, 0.8, 0.8))
+        bola('Olho', (hx + s * 0.3 * r, hy + 0.72 * r, hz + 0.06 * r), 0.12 * r, olho, seg=16)
+        bola('Orelha', (hx + s * 0.86 * r, hy + 0.0 * r, hz - 0.02 * r), 0.22 * r, pele, esc=(0.35, 0.8, 1.1))
+    if nariz:
+        bola('Nariz', (hx, hy + 0.9 * r, hz - 0.12 * r), 0.13 * r, pele, esc=(0.8, 1.0, 1.5))
+        for s in (-1, 1):
+            bola('Narina', (hx + s * 0.08 * r, hy + 0.9 * r, hz - 0.28 * r), 0.07 * r, pele, seg=10)
+    if boca:
+        bola('Boca', (hx, hy + 0.82 * r, hz - 0.43 * r), 0.2 * r, boca, esc=(1.4, 0.3, 0.22), seg=16)
+    return {'topo': (hx, hy - 0.05 * r, hz + 1.05 * r)}
+
+def garras_nos(pontas, comp, r, mat, nome='Garra'):
+    for (ponta, antes) in pontas:
+        v = Vector(ponta) - Vector(antes)
+        if v.length < 1e-6:
+            continue
+        v = v.normalized()
+        fim = Vector(ponta) + v * comp + Vector((0, 0, -comp * 0.3))
+        garra(nome, ponta, tuple(fim), r, mat)
+
+def pelo(o, mat, qtd=6000, comp=0.08, cai=0.6):
+    """Pelo: milhares de fios finos saindo da pele, caindo um pouco para baixo e para trás."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    oe = o.evaluated_get(dg); me = oe.to_mesh()
+    faces = [(p.center.copy(), p.normal.copy(), p.area) for p in me.polygons]
+    oe.to_mesh_clear()
+    if not faces:
+        return None
+    tot = sum(f[2] for f in faces); acc = []; c = 0.0
+    for f in faces:
+        c += f[2]; acc.append(c)
+    import bisect
+    vs, fs = [], []
+    for _ in range(qtd):
+        k = min(bisect.bisect_left(acc, random.uniform(0, tot)), len(faces) - 1)
+        cen, n, _a = faces[k]
+        L = comp * random.uniform(0.6, 1.3)
+        d = (n + Vector((random.uniform(-.3, .3), -cai * 0.5, -cai))).normalized()
+        lado = n.cross(Vector((0, 0, 1)))
+        if lado.length < 1e-4:
+            lado = Vector((1, 0, 0))
+        lado = lado.normalized() * comp * 0.06
+        b = len(vs)
+        meio = cen + d * L * 0.5 + Vector((0, 0, -L * 0.15))
+        vs += [tuple(cen - lado), tuple(cen + lado), tuple(meio + lado * 0.5), tuple(meio - lado * 0.5), tuple(cen + d * L + Vector((0, 0, -L * 0.35)))]
+        fs += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]
+    m2 = bpy.data.meshes.new(o.name + ' pelo'); m2.from_pydata(vs, [], fs); m2.update()
+    po = bpy.data.objects.new(o.name + ' (pelo)', m2); bpy.context.collection.objects.link(po)
+    m2.materials.append(mat)
+    return po
 
 # ================= cena: coleções por chefão =================
 cena = bpy.context.scene
@@ -279,25 +388,35 @@ def monta(nome, x, giro, faz):
 # ================= 1. Rei das Sombras =================
 def rei():
     pele = mat_sombra('Rei - pele', (0.01, 0.005, 0.015), (0.75, 0.1, 1.0), escala=2.4, quanto=0.45, forca=3.5)
-    g = Grafo(); pts = humano(g, 3.0, larg=1.35, barriga=1.2, curvado=0.25, bracos=0.75)
-    skin('Rei das Sombras', g.nos, g.ar, pele)
-    hx, hy, hz = pts['cab']
-    bola('Cabeça', (hx, hy, hz), 0.22, pele, esc=(1.0, 0.95, 1.05))
+    g = Grafo(); pts = humano(g, 3.0, larg=1.2, barriga=0.8, musc=1.3, curvado=0.25, cabeca=0.075, braco=1.25)
+    skin('Rei das Sombras', g.nos, g.ar, pele, alisa=0.35, passos=2, rugas=0.02)
     olho = mat_olho('Rei - olhos', (1.0, 0.15, 0.35), 18)
-    olhos(hx, hy + 0.2, hz + 0.02, 0.055, olho, 0.11)
     boca = mat_olho('Rei - boca', (1.0, 0.2, 0.3), 6)
-    bola('Boca', (hx, hy + 0.22, hz - 0.12), 0.1, boca, esc=(1.2, 0.4, 0.35))
+    f = rosto(pts['cab'], pts['r'], pele, olho, boca, sobr=1.6, queixo=1.3)
+    hx, hy, hz = pts['cab']; r = pts['r']
     osso = mat_simples('Rei - chifres', (0.06, 0.05, 0.05), 0.4)
+    dente = mat_simples('Rei - presas', (0.85, 0.8, 0.75), 0.3)
     for s in (-1, 1):
-        garra('Chifre', (hx + s * 0.13, hy, hz + 0.12), (hx + s * 0.42, hy - 0.1, hz + 0.6), 0.06, osso)
-        for (mx, my, mz) in pts['maos'][(s + 1) // 2:(s + 1) // 2 + 1]:
-            for k in range(4):
-                garra('Garra', (mx + (k - 1.5) * 0.04, my + 0.03, mz - 0.03), (mx + (k - 1.5) * 0.06, my + 0.2, mz - 0.25), 0.02, osso)
+        for k in range(5):  # chifre curvo em gomos
+            t0, t1 = k / 5, (k + 1) / 5
+            P = lambda t: (hx + s * (0.45 + t * 0.9) * r, hy - (0.1 + t * t * 0.8) * r, hz + (0.6 + math.sin(t * 2.4) * 1.6) * r)
+            o = cone('Chifre', (0, 0, 0), 0.24 * r * (1 - t0) + 0.02, 0.24 * r * (1 - t1) + 0.01, 1, osso, v=12)
+            o.scale.z = (Vector(P(t1)) - Vector(P(t0))).length * 1.05; aponta(o, P(t0), P(t1))
+        garra('Presa', (hx + s * 0.18 * r, hy + 0.86 * r, hz - 0.4 * r), (hx + s * 0.2 * r, hy + 0.9 * r, hz - 0.05 * r), 0.05 * r, dente)
+    garras_nos(pts['dedos'], 0.07, 0.016, osso)
+    garras_nos(pts['unhas_pe'], 0.05, 0.014, osso)
+    # ombreiras de osso e cicatrizes de cristal no peito
+    for s in (-1, 1):
+        for k in range(3):
+            garra('Espinho do ombro', (s * 0.62, 0.72 + k * 0.08 - 0.1, 2.42 - k * 0.04), (s * (0.85 + k * 0.05), 0.6 + k * 0.1 - 0.1, 2.75 - k * 0.08), 0.05, osso)
     cris = mat_simples('Rei - coroa de cristal', (0.6, 0.05, 0.3), 0.05, 0.0, (1.0, 0.1, 0.45), 6.0, alfa=0.85)
+    tx, ty, tz = f['topo']
     for k in range(9):
-        a = k / 9 * TAU; h = 0.25 + (k % 3 == 0) * 0.15
-        c = cone('Cristal da coroa', (hx + math.cos(a) * 0.17, hy + math.sin(a) * 0.17, hz + 0.18 + h / 2), 0.045, 0.0, h, cris, v=6)
+        a = k / 9 * TAU; h = 0.22 + (k % 3 == 0) * 0.15
+        c = cone('Cristal da coroa', (tx + math.cos(a) * 0.6 * r, ty + math.sin(a) * 0.6 * r, tz - 0.1 * r + h / 2), 0.04, 0.0, h, cris, v=6)
         c.rotation_euler = (math.cos(a) * 0.3, -math.sin(a) * 0.3, 0)
+    for k in range(5):
+        c = cone('Cristal no peito', (random.uniform(-0.25, 0.25), 0.62, random.uniform(1.95, 2.3)), 0.035, 0.0, 0.14, cris, rot=(-1.3, random.uniform(-0.4, 0.4), 0), v=6)
     fum = mat_simples('Rei - fumaça', (0.02, 0.0, 0.03), 1.0, alfa=0.35)
     for k in range(10):
         a = k / 10 * TAU
@@ -307,67 +426,68 @@ def rei():
 # ================= 2. Curupira =================
 def curupira():
     pele = mat_sombra('Curupira - pele', (0.03, 0.012, 0.006), (1.0, 0.35, 0.05), escala=4.5, quanto=0.35, forca=2.5)
-    g = Grafo(); pts = humano(g, 1.35, larg=0.9, barriga=0.9, pe_tras=True)
-    skin('Curupira', g.nos, g.ar, pele)
-    hx, hy, hz = pts['cab']
-    bola('Cabeça', (hx, hy, hz), 0.105, pele, esc=(0.92, 1.0, 1.05))
+    g = Grafo(); pts = humano(g, 1.35, larg=0.88, barriga=0.95, musc=0.85, pe_tras=True, cabeca=0.1)
+    skin('Curupira', g.nos, g.ar, pele, alisa=0.3, passos=2, rugas=0.006)
     olho = mat_olho('Curupira - olhos', (1.0, 0.6, 0.1), 12)
-    olhos(hx, hy + 0.1, hz + 0.01, 0.022, olho, 0.045)
+    boca = mat_simples('Curupira - boca', (0.02, 0.0, 0.0), 0.6)
+    f = rosto(pts['cab'], pts['r'], pele, olho, boca, sobr=1.2)
+    hx, hy, hz = pts['cab']; r = pts['r']
     dente = mat_simples('Curupira - dentes', (0.95, 0.92, 0.85), 0.3)
     for s in (-1, 1):
-        cone('Dentinho', (hx + s * 0.025, hy + 0.11, hz - 0.055), 0.008, 0.0, 0.03, dente, rot=(math.pi, 0, 0), v=6)
-        cone('Orelha pontuda', (hx + s * 0.11, hy - 0.01, hz + 0.03), 0.025, 0.0, 0.12, pele, rot=(0, s * 1.2, 0), v=8)
-    # pés virados para trás: dedos marcados
-    for (px, py, pz), d in pts['pes']:
-        for k in range(4):
-            bola('Dedo', (px + (k - 1.5) * 0.022, py + d * 0.04, pz), 0.015, pele, esc=(1, 1.6, 0.8), seg=10)
-    # saia de folhas
-    folha = mat_simples('Folhas', (0.05, 0.25, 0.03), 0.6)
-    for k in range(16):
-        a = k / 16 * TAU
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(math.cos(a) * 0.15, math.sin(a) * 0.15, 0.62))
-        f = bpy.context.object; f.name = 'Folha'; f.scale = (0.07, 0.16, 1)
-        f.rotation_euler = (math.radians(75), 0, a + math.pi / 2); f.data.materials.append(folha)
-    # colar de sementes
+        cone('Dentinho', (hx + s * 0.18 * r, hy + 0.9 * r, hz - 0.5 * r), 0.03 * r, 0.0, 0.18 * r, dente, rot=(math.pi, 0, 0), v=6)
+        cone('Orelha pontuda', (hx + s * 0.95 * r, hy - 0.05 * r, hz + 0.15 * r), 0.12 * r, 0.0, 0.7 * r, pele, rot=(0.2, s * 1.15, 0), v=10)
+    # saia de folhas em camadas
+    folha = mat_simples('Folhas', (0.03, 0.16, 0.02), 0.55)
+    folha2 = mat_simples('Folhas secas', (0.12, 0.08, 0.02), 0.6)
+    for cam in range(2):
+        for k in range(18):
+            a = k / 18 * TAU + cam * 0.17
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(math.cos(a) * 0.13, math.sin(a) * 0.12, 0.63 - cam * 0.05))
+            fo = bpy.context.object; fo.name = 'Folha'; fo.scale = (0.05, 0.13, 1)
+            fo.rotation_euler = (math.radians(70 + cam * 8), 0, a + math.pi / 2); fo.data.materials.append(folha if (k + cam) % 3 else folha2)
+            bd = fo.modifiers.new('Curva', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.angle = 0.6; bd.deform_axis = 'X'
+    cip = mat_simples('Cipó', (0.08, 0.05, 0.02), 0.7)
+    toro('Cinto de cipó', (0, 0.0, 0.66), 0.13, 0.012, cip, esc=(1, 0.85, 1))
     sem = mat_simples('Sementes', (0.5, 0.08, 0.03), 0.3)
-    for k in range(12):
-        a = k / 12 * TAU
-        bola('Semente', (math.cos(a) * 0.12, math.sin(a) * 0.09 + 0.02, 1.08 - abs(math.sin(a)) * 0.02), 0.016, sem, seg=10)
-    # cabelo de fogo
+    for k in range(14):
+        a = k / 14 * TAU
+        bola('Semente', (math.cos(a) * 0.1, math.sin(a) * 0.075 + 0.01, 1.08 - abs(math.sin(a)) * 0.015), 0.013, sem, seg=10)
     fogo = mat_fogo('Curupira - cabelo de fogo', (1.0, 0.28, 0.02), (0.8, 0.03, 0.0), 2.0)
-    for k in range(11):
-        a = k / 11 * TAU
-        chama((hx + math.cos(a) * 0.07, hy + math.sin(a) * 0.07 - 0.03, hz + 0.1), random.uniform(0.12, 0.2), 0.04, fogo, incl=-math.sin(a) * 25 - 10, giro=-math.degrees(a) * 0.1)
+    tx, ty, tz = f['topo']
+    for k in range(15):
+        a = k / 15 * TAU
+        chama((tx + math.cos(a) * 0.55 * r, ty + math.sin(a) * 0.6 * r - 0.2 * r, tz - 0.25 * r), random.uniform(0.12, 0.22), 0.035, fogo, incl=-math.sin(a) * 25 - 15, giro=-math.degrees(a) * 0.1)
     luz('Luz do cabelo', 'POINT', (hx, hy, hz + 0.3), 60, (1.0, 0.45, 0.1), 0.15)
 
 # ================= 3. Saci-Pererê =================
 def saci():
     pele = mat_sombra('Saci - pele', (0.02, 0.01, 0.008), (1.0, 0.15, 0.08), escala=4.5, quanto=0.35, forca=2.5)
-    g = Grafo(); pts = humano(g, 1.25, larg=0.85, barriga=0.85, uma_perna=True)
-    skin('Saci', g.nos, g.ar, pele)
-    hx, hy, hz = pts['cab']
-    bola('Cabeça', (hx, hy, hz), 0.1, pele, esc=(0.95, 1.0, 1.05))
+    g = Grafo(); pts = humano(g, 1.25, larg=0.82, barriga=0.85, musc=0.8, pernas=1, cabeca=0.095)
+    skin('Saci', g.nos, g.ar, pele, alisa=0.3, passos=2, rugas=0.006)
     olho = mat_olho('Saci - olhos', (1.0, 0.9, 0.4), 10)
-    olhos(hx, hy + 0.095, hz + 0.01, 0.02, olho, 0.04)
     dente = mat_simples('Saci - sorriso', (0.95, 0.95, 0.9), 0.3, 0, (1, 1, 1), 0.3)
-    bola('Sorriso', (hx, hy + 0.09, hz - 0.045), 0.045, dente, esc=(1.2, 0.3, 0.3), seg=12)
+    rosto(pts['cab'], pts['r'], pele, olho, dente, sobr=0.9)
+    hx, hy, hz = pts['cab']; r = pts['r']
     # gorro vermelho dobrado
     gorro = mat_simples('Gorro vermelho', (0.55, 0.01, 0.01), 0.65, 0, (1.0, 0.05, 0.02), 0.6)
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.1, radius2=0.0, depth=0.34, location=(hx, hy - 0.02, hz + 0.2))
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.95 * r, radius2=0.0, depth=3.0 * r, location=(hx, hy - 0.1 * r, hz + 1.9 * r))
     gc = bpy.context.object; gc.name = 'Gorro'; gc.data.materials.append(gorro)
     bd = gc.modifiers.new('Dobra', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.angle = math.radians(-110); bd.deform_axis = 'X'
     suave(gc)
-    toro('Barra do gorro', (hx, hy - 0.02, hz + 0.05), 0.095, 0.015, gorro)
+    toro('Barra do gorro', (hx, hy - 0.1 * r, hz + 0.55 * r), 0.92 * r, 0.13 * r, gorro)
+    # bermuda rasgada
+    pano = mat_simples('Bermuda', (0.12, 0.09, 0.06), 0.8)
+    bola('Bermuda', (0, -0.005, 0.6), 0.125, pano, esc=(1.05, 0.85, 0.55))
     # cachimbo com fumaça
     mad = mat_simples('Cachimbo', (0.15, 0.06, 0.02), 0.5)
-    garra('Cabo do cachimbo', (hx + 0.03, hy + 0.1, hz - 0.05), (hx + 0.12, hy + 0.2, hz - 0.08), 0.008, mad)
-    cone('Fornilho', (hx + 0.13, hy + 0.21, hz - 0.05), 0.022, 0.028, 0.06, mad)
+    bx, by, bz = hx + 0.2 * r, hy + 0.85 * r, hz - 0.45 * r
+    garra('Cabo do cachimbo', (bx, by, bz), (bx + 0.08, by + 0.1, bz - 0.03), 0.008, mad)
+    cone('Fornilho', (bx + 0.09, by + 0.11, bz + 0.0), 0.022, 0.028, 0.06, mad)
     brasa = mat_olho('Brasa do cachimbo', (1.0, 0.3, 0.05), 15)
-    bola('Brasa', (hx + 0.13, hy + 0.21, hz - 0.02), 0.018, brasa, seg=10)
+    bola('Brasa', (bx + 0.09, by + 0.11, bz + 0.03), 0.018, brasa, seg=10)
     fum = mat_simples('Fumaça do cachimbo', (0.6, 0.6, 0.6), 1.0, alfa=0.3)
     for k in range(6):
-        bola('Fumacinha', (hx + 0.13 + math.sin(k) * 0.04, hy + 0.21, hz + 0.05 + k * 0.07), 0.03 + k * 0.01, fum, seg=10)
-    # redemoinho em volta da perna
+        bola('Fumacinha', (bx + 0.09 + math.sin(k) * 0.04, by + 0.11, bz + 0.1 + k * 0.07), 0.03 + k * 0.01, fum, seg=10)
     vento = mat_simples('Redemoinho', (0.5, 0.4, 0.3), 1.0, alfa=0.25)
     for k in range(5):
         toro('Redemoinho', (0, 0, 0.08 + k * 0.1), 0.18 + k * 0.06, 0.012, vento)
@@ -382,15 +502,12 @@ def iara():
     pd = bpy.context.object; pd.name = 'Pedra'; pd.scale = (1.2, 0.9, 0.85); pd.data.materials.append(pedra)
     dd = pd.modifiers.new('Rocha', 'DISPLACE'); tx = bpy.data.textures.new('rocha', 'VORONOI'); tx.noise_scale = 0.5; dd.texture = tx; dd.strength = 0.18
     suave(pd)
-    g = Grafo()
-    quadril = g.p(0, 0, 0.82, 0.13, 0.1); cint = g.p(0, 0.02, 0.95, 0.11, 0.085); peito = g.p(0, 0.03, 1.1, 0.14, 0.1)
-    pesc = g.p(0, 0.04, 1.24, 0.045); cab = g.p(0, 0.06, 1.34, 0.09, 0.1)
-    g.liga(quadril, cint, peito, pesc, cab)
-    for s in (-1, 1):
-        omb = g.p(s * 0.18, 0.03, 1.17, 0.05); cot = g.p(s * 0.3, 0.12, 1.02, 0.035); mao = g.p(s * 0.32, 0.3, 0.9, 0.03, 0.02)
-        g.liga(peito, omb, cot, mao)
-    skin('Iara (corpo)', g.nos, g.ar, pele)
-    bola('Cabeça', (0, 0.06, 1.35), 0.1, pele, esc=(0.9, 1.0, 1.1))
+    g = Grafo(); pts = humano(g, 1.62, larg=0.85, barriga=0.8, musc=0.75, pernas=0, cabeca=0.068)
+    skin('Iara (corpo)', g.nos, g.ar, pele, alisa=0.3, passos=2)
+    olho = mat_olho('Iara - olhos', (0.4, 1.0, 0.9), 12)
+    boca = mat_simples('Iara - boca', (0.05, 0.2, 0.18), 0.3)
+    rosto(pts['cab'], pts['r'], pele, olho, boca, sobr=0.6, queixo=0.8)
+    CX, CY, CZ = pts['cab']; CR = pts['r']
     # cauda de peixe curvada sobre a pedra
     t = Grafo(); prev = None; pts = []
     for k in range(10):
@@ -410,18 +527,16 @@ def iara():
     cab_m = mat_simples('Cabelo', (0.005, 0.005, 0.008), 0.35, 0.2, (0.1, 0.6, 0.5), 0.3)
     for k in range(14):
         a = (k / 13 - 0.5) * 2.4
-        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.028, depth=0.6, location=(math.sin(a) * 0.09, -0.07 - abs(math.cos(a)) * 0.03, 1.08))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.025, depth=0.62, location=(CX + math.sin(a) * 0.09, CY - 0.07 - abs(math.cos(a)) * 0.03, CZ - 0.22))
         h = bpy.context.object; h.name = 'Mecha'; h.data.materials.append(cab_m)
         h.rotation_euler = (math.radians(14 + random.uniform(0, 8)), math.sin(a) * 0.3, 0); h.scale = (1, 0.6, 1)
         bd = h.modifiers.new('Onda', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.angle = math.radians(random.uniform(-40, 40)); bd.deform_axis = 'Y'
         suave(h)
-    olho = mat_olho('Iara - olhos', (0.4, 1.0, 0.9), 12)
-    olhos(0, 0.155, 1.36, 0.016, olho, 0.035)
     # colar de conchas e água em volta
     concha = mat_simples('Conchas', (0.95, 0.85, 0.8), 0.2, 0.3)
     for k in range(9):
         a = math.pi * 0.15 + k / 8 * math.pi * 0.7
-        bola('Concha', (math.cos(a) * 0.1, 0.04 + math.sin(a) * 0.08, 1.2), 0.014, concha, seg=10)
+        bola('Concha', (math.cos(a) * 0.09, CY - 0.02 + math.sin(a) * 0.07, CZ - 0.2), 0.012, concha, seg=10)
     agua = mat_simples('Água da lagoa', (0.01, 0.05, 0.05), 0.04, 0.0, alfa=0.8)
     bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1.9, fill_type='NGON', location=(0, 0, 0.05))
     w = bpy.context.object; w.name = 'Lagoa'; w.data.materials.append(agua)
@@ -447,8 +562,12 @@ def boitata():
     hx, hy, hz, _ = pts[0]
     cab = bola('Cabeça', (hx, hy + 0.3, hz + 0.05), 0.3, esc, esc=(0.9, 1.4, 0.6))
     ol = mat_olho('Boitatá - olhos de fogo', (1.0, 0.55, 0.05), 30)
+    pup = mat_simples('Pupila de cobra', (0.0, 0.0, 0.0), 0.2)
     for s in (-1, 1):
-        bola('Olho de fogo', (hx + s * 0.2, hy + 0.48, hz + 0.18), 0.09, ol, seg=16)
+        bola('Olho de fogo', (hx + s * 0.19, hy + 0.45, hz + 0.15), 0.065, ol, seg=16)
+        bola('Pupila', (hx + s * 0.235, hy + 0.47, hz + 0.15), 0.03, pup, esc=(0.35, 0.5, 1.6), seg=12)
+        bola('Sobrancelha de osso', (hx + s * 0.17, hy + 0.42, hz + 0.23), 0.08, esc, esc=(1.1, 1.6, 0.45))
+        bola('Narina', (hx + s * 0.06, hy + 0.7, hz + 0.1), 0.018, pup, seg=10)
     lingua = mat_simples('Língua', (0.6, 0.02, 0.02), 0.4)
     garra('Língua', (hx, hy + 0.68, hz - 0.02), (hx, hy + 0.98, hz - 0.08), 0.015, lingua)
     dente = mat_simples('Presas', (0.95, 0.9, 0.8), 0.3)
@@ -463,35 +582,42 @@ def boitata():
 
 # ================= 6. Lobisomem =================
 def lobisomem():
-    pele = mat_sombra('Lobisomem - pelo', (0.02, 0.018, 0.02), (0.45, 0.7, 1.0), escala=3.5, quanto=0.3, forca=2.0, relevo=180.0)
-    g = Grafo(); pts = humano(g, 2.4, larg=1.15, barriga=1.0, curvado=0.35, bracos=0.85)
-    # pernas de lobo: troca os pés por patas compridas (já vêm do esqueleto)
-    corpo = skin('Lobisomem', g.nos, g.ar, pele)
-    hx, hy, hz = pts['cab']
-    bola('Cabeça', (hx, hy, hz), 0.16, pele, esc=(0.95, 1.05, 0.95))
-    # focinho comprido
-    f = Grafo(); a = f.p(hx, hy, hz, 0.14, 0.13); b = f.p(hx, hy + 0.22, hz - 0.04, 0.09, 0.08); c = f.p(hx, hy + 0.38, hz - 0.07, 0.05, 0.045); f.liga(a, b, c)
-    skin('Focinho', f.nos, f.ar, pele)
-    nariz = mat_simples('Nariz', (0.005, 0.005, 0.005), 0.15)
-    bola('Nariz', (hx, hy + 0.43, hz - 0.06), 0.035, nariz, esc=(1.2, 0.8, 0.8))
-    olho = mat_olho('Lobisomem - olhos', (1.0, 0.8, 0.15), 18)
-    olhos(hx, hy + 0.14, hz + 0.06, 0.03, olho, 0.08)
+    pele = mat_sombra('Lobisomem - pele', (0.02, 0.018, 0.02), (0.45, 0.7, 1.0), escala=3.5, quanto=0.3, forca=2.0, relevo=180.0)
+    g = Grafo(); pts = humano(g, 2.4, larg=1.12, barriga=0.9, musc=1.3, curvado=0.4, cabeca=0.06, pata=True, braco=1.2)
+    corpo = skin('Lobisomem', g.nos, g.ar, pele, alisa=0.3, passos=2, rugas=0.012)
+    hx, hy, hz = pts['cab']; hz -= 0.03
+    bola('Crânio', (hx, hy - 0.02, hz + 0.02), 0.15, pele, esc=(0.95, 1.1, 0.9))
+    f = Grafo(); a = f.p(hx, hy + 0.05, hz - 0.02, 0.12, 0.11); b = f.p(hx, hy + 0.22, hz - 0.06, 0.075, 0.07); c = f.p(hx, hy + 0.36, hz - 0.08, 0.045, 0.04); f.liga(a, b, c)
+    skin('Focinho', f.nos, f.ar, pele, alisa=0.3, passos=2)
+    j = Grafo(); a = j.p(hx, hy + 0.06, hz - 0.1, 0.08, 0.06); b = j.p(hx, hy + 0.3, hz - 0.16, 0.04, 0.03); j.liga(a, b)
+    skin('Mandíbula', j.nos, j.ar, pele, alisa=0.3, passos=2)
     for s in (-1, 1):
-        cone('Orelha', (hx + s * 0.1, hy - 0.04, hz + 0.18), 0.06, 0.0, 0.2, pele, rot=(-0.2, s * 0.25, 0), v=8)
+        bola('Sobrancelha', (hx + s * 0.07, hy + 0.12, hz + 0.06), 0.045, pele, esc=(1.4, 0.9, 0.6))
+    nariz = mat_simples('Nariz', (0.005, 0.005, 0.005), 0.15)
+    bola('Nariz', (hx, hy + 0.41, hz - 0.06), 0.035, nariz, esc=(1.2, 0.8, 0.8))
+    olho = mat_olho('Lobisomem - olhos', (1.0, 0.8, 0.15), 18)
+    olhos(hx, hy + 0.14, hz + 0.03, 0.025, olho, 0.075)
+    boca = mat_olho('Lobisomem - goela', (0.6, 0.05, 0.05), 1.5)
+    bola('Goela', (hx, hy + 0.2, hz - 0.12), 0.06, boca, esc=(0.9, 2.2, 0.4))
+    for s in (-1, 1):
+        cone('Orelha', (hx + s * 0.1, hy - 0.06, hz + 0.18), 0.06, 0.0, 0.22, pele, rot=(-0.35, s * 0.3, 0), v=10)
     dente = mat_simples('Presas', (0.92, 0.88, 0.78), 0.3)
-    for k in range(6):
-        s = -1 if k < 3 else 1; j = k % 3
-        cone('Dente', (hx + s * (0.03 + j * 0.015), hy + 0.36 - j * 0.07, hz - 0.11), 0.012, 0.0, 0.05, dente, rot=(math.pi, 0, 0), v=6)
+    for k in range(10):
+        s = -1 if k < 5 else 1; jj = k % 5
+        cone('Dente', (hx + s * (0.032 + jj * 0.008), hy + 0.36 - jj * 0.045, hz - 0.1), 0.01 + (jj == 1) * 0.006, 0.0, 0.04 + (jj == 1) * 0.03, dente, rot=(math.pi, 0, 0), v=6)
+        cone('Dente de baixo', (hx + s * (0.028 + jj * 0.008), hy + 0.32 - jj * 0.045, hz - 0.15), 0.008, 0.0, 0.03, dente, v=6)
     unha = mat_simples('Garras', (0.08, 0.07, 0.06), 0.35)
-    for (mx, my, mz) in pts['maos']:
-        for k in range(4):
-            garra('Garra', (mx + (k - 1.5) * 0.03, my + 0.03, mz - 0.03), (mx + (k - 1.5) * 0.045, my + 0.16, mz - 0.2), 0.015, unha)
-    # tufos de pelo (juba e cauda)
-    for k in range(18):
-        a = k / 18 * math.pi - math.pi / 2
-        garra('Tufo da juba', (math.sin(a) * 0.18, hy - 0.25, hz - 0.15 - abs(math.cos(a)) * 0.05), (math.sin(a) * 0.32, hy - 0.42, hz - 0.3 + random.uniform(0, 0.15)), 0.05, pele)
-    cauda = Grafo(); c1 = cauda.p(0, -0.35, 1.2, 0.09); c2 = cauda.p(0, -0.75, 1.05, 0.11); c3 = cauda.p(0, -1.05, 0.8, 0.05); cauda.liga(c1, c2, c3)
-    skin('Cauda', cauda.nos, cauda.ar, pele)
+    garras_nos(pts['dedos'], 0.09, 0.013, unha)
+    garras_nos(pts['unhas_pe'], 0.07, 0.014, unha)
+    # pelo de verdade no corpo todo
+    fio = mat_simples('Lobisomem - pelo', (0.03, 0.03, 0.035), 0.6, 0.0, (0.3, 0.45, 0.8), 0.08)
+    pelo(corpo, fio, 9000, 0.09)
+    for k in range(22):
+        a = k / 22 * math.pi - math.pi / 2
+        garra('Tufo da juba', (math.sin(a) * 0.2, hy - 0.3, hz - 0.2 - abs(math.cos(a)) * 0.05), (math.sin(a) * 0.38, hy - 0.5, hz - 0.38 + random.uniform(0, 0.15)), 0.05, pele)
+    cauda = Grafo(); c1 = cauda.p(0, -0.18, 1.12, 0.08); c2 = cauda.p(0, -0.55, 0.98, 0.11); c3 = cauda.p(0, -0.85, 0.72, 0.09); c4 = cauda.p(0, -0.98, 0.5, 0.03); cauda.liga(c1, c2, c3, c4)
+    rabo = skin('Cauda', cauda.nos, cauda.ar, pele)
+    pelo(rabo, fio, 1500, 0.13, 0.9)
     lua = mat_olho('Lua cheia', (0.9, 0.92, 1.0), 4)
     bola('Lua cheia', (0.6, -3.0, 4.2), 0.55, lua, seg=24)
 
